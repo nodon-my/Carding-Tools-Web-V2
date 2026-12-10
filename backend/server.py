@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session
 import random
 import asyncio
 import aiohttp
@@ -637,9 +637,8 @@ async def process_card(data, card):
 @app.route('/')
 def index():
     if not session.get('user_id'):
-        return redirect(url_for('login_page'))
-    response = render_template('index.html')
-    return response
+        return render_template('login.html')
+    return render_template('index.html')
 
 @app.route('/user')
 def user_page():
