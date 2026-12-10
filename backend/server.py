@@ -745,18 +745,18 @@ def redeem_key():
             user = connection.execute('SELECT id FROM users WHERE id = ?', (user_id,)).fetchone()
             if not user:
                 session.clear()
-                return jsonify({'error': 'Your account could not be found. Sign in again.'}), 401
+                return jsonify({'error': '账号不存在. 请重新登录.'}), 401
 
             key = connection.execute(
                 'SELECT IsUsed, IsPersistent, AmountUSDT FROM recharge_keys WHERE KeyID = ?',
                 (key_id,)
             ).fetchone()
             if not key:
-                return jsonify({'error': 'Key not found.'}), 404
+                return jsonify({'error': 'Key不存在.'}), 404
 
             is_used, is_persistent, amount = bool(key[0]), bool(key[1]), float(key[2])
             if is_used and not is_persistent:
-                return jsonify({'error': 'This key has already been used.'}), 409
+                return jsonify({'error': 'Key已使用.'}), 409
 
             if not is_persistent:
                 updated_key = connection.execute(
@@ -764,24 +764,24 @@ def redeem_key():
                     (key_id,)
                 )
                 if updated_key.rowcount != 1:
-                    return jsonify({'error': 'This key has already been used.'}), 409
+                    return jsonify({'error': 'Key已使用.'}), 409
 
             updated_user = connection.execute(
                 'UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?',
                 (amount, user_id)
             )
             if updated_user.rowcount != 1:
-                raise RuntimeError('Could not update the account balance')
+                raise RuntimeError('无法更新账号余额')
 
             new_balance = connection.execute(
                 'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
             ).fetchone()[0]
     except Exception:
-        app.logger.exception('Recharge key redemption failed')
-        return jsonify({'error': 'Key redemption is temporarily unavailable. Check the Turso configuration.'}), 503
+        app.logger.exception('充值Key失败')
+        return jsonify({'error': '充值Key暂时不可用. 检查Turso配置.'}), 503
 
     return jsonify({
-        'message': f'{amount:g} USDT added to your balance.',
+        'message': f'{amount:g} USDT 已添加到余额.',
         'balance': f'{float(new_balance):.2f} USDT'
     })
 
