@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, system-ui, sans-serif;
+            color: #fff;
+            background: #0f0f23;
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+        main {
+            width: min(100%, 560px);
+            padding: 40px;
+            border: 1px solid rgba(139, 92, 246, .3);
+            border-radius: 24px;
+            background: rgba(139, 92, 246, .08);
+            text-align: center;
+        }
+        h1 { margin: 0 0 12px; font-size: 2rem; }
+        p { margin: 0 0 28px; color: rgba(255, 255, 255, .72); line-height: 1.6; }
+        dl {
+            margin: 0 0 28px;
+            text-align: left;
+            border: 1px solid rgba(139, 92, 246, .3);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 16px 18px;
+            border-bottom: 1px solid rgba(139, 92, 246, .2);
+        }
+        .detail-row:last-child { border-bottom: 0; }
+        dt { color: rgba(255, 255, 255, .72); }
+        dd { margin: 0; font-weight: 600; }
+        a {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        a:focus-visible { outline: 3px solid #f093fb; outline-offset: 3px; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>User page</h1>
+        <p>Account details</p>
+        <dl>
+            <div class="detail-row"><dt>账号</dt><dd>—</dd></div>
+            <div class="detail-row"><dt>余额</dt><dd>—</dd></div>
+            <div class="detail-row"><dt>注册时间</dt><dd>—</dd></div>
+        </dl>
+        <a href="/">Back to home</a>
+    </main>
+</body>
+</html>

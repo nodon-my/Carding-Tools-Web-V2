@@ -596,6 +596,10 @@ def index():
     response = render_template('index.html')
     return response
 
+@app.route('/user')
+def user_page():
+    return render_template('user.html')
+
 @app.route('/generate', methods=['POST'])
 def generate():
     data = request.json

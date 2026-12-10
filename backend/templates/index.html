@@ -84,6 +84,37 @@
             margin-bottom: 20px;
             z-index: 1;
         }
+
+        .site-header {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .user-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .user-link:hover {
+            background: var(--bg-card);
+            transform: translateY(-1px);
+        }
         
         body.light-mode .container {
             background: rgba(255, 255, 255, 0.15);
@@ -778,6 +809,9 @@
 </head>
 <body>
     <canvas class="squares-canvas" id="squaresCanvas"></canvas>
+    <header class="site-header">
+        <a class="user-link" href="/user" aria-label="Open user page"><span aria-hidden="true">👤</span> User</a>
+    </header>
     <div class="container">
         <h1>螃蟹测活</h1>
         
