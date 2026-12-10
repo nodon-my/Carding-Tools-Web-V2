@@ -115,7 +115,7 @@ User accounts are stored in Turso. Connect the Turso Marketplace integration to 
 
 Recharge keys are stored in the Turso `recharge_keys` table with `KeyID`, `IsUsed`, `IsPersistent`, and `AmountUSDT` columns. Regular keys can be inserted once and can only be redeemed once. The app seeds the persistent 100 USDT key from the server-side `UNIVERSAL_RECHARGE_KEY` environment variable; each successful redemption adds another 100 USDT and leaves `IsUsed` false. Keep this reusable key private, since anyone who has it can repeatedly credit their account. Add the same value to Vercel as `UNIVERSAL_RECHARGE_KEY`, then redeploy.
 
-Each valid card generation, BIN lookup, or Stripe card check costs 0.10 USDT. The server atomically checks and deducts the balance for every item; requests stop with an insufficient-balance response when the account cannot cover the next item. BIN generation is not charged.
+Each generated card and valid BIN lookup costs 0.10 USDT. Stripe checks cost 0.10 USDT per line in 全资 mode and 0.08 USDT per line in 裸资 mode. The server atomically checks and deducts the balance for every item; requests stop with an insufficient-balance response when the account cannot cover the next item. BIN generation is not charged.
 
 To add a regular one-time key in the Turso SQL console, run:
 

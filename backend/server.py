@@ -77,7 +77,8 @@ def accounts_connection():
     finally:
         connection.close()
 
-def charge_usage():
+def charge_usage(cost=0.10):
+    cost = round(float(cost), 2)
     user_id = session.get('user_id')
     if not user_id:
         return None, (jsonify({'error': 'Sign in to use this tool.'}), 401)
@@ -85,9 +86,9 @@ def charge_usage():
     try:
         with accounts_connection() as connection:
             charge = connection.execute(
-                'UPDATE users SET balance_usdt = ROUND(balance_usdt - 0.10, 2) '
-                'WHERE id = ? AND ROUND(balance_usdt, 2) >= 0.10',
-                (user_id,)
+                'UPDATE users SET balance_usdt = ROUND(balance_usdt - ?, 2) '
+                'WHERE id = ? AND ROUND(balance_usdt, 2) >= ?',
+                (cost, user_id, cost)
             )
             if charge.rowcount != 1:
                 user = connection.execute(
@@ -98,7 +99,7 @@ def charge_usage():
                     return None, (jsonify({'error': 'Your account could not be found. Sign in again.'}), 401)
                 balance = float(user[0] or 0)
                 return None, (jsonify({
-                    'error': 'Insufficient balance. Each item costs 0.10 USDT.',
+                    'error': f'Insufficient balance. This item costs {cost:.2f} USDT.',
                     'balance': f'{balance:.2f} USDT'
                 }), 402)
 
@@ -927,12 +928,15 @@ def check_bin_route():
 def check_card():
     data = request.json
     card_data = data.get('card', '')
+    mode = data.get('mode', 'full')
+    if mode not in ('full', 'bare'):
+        return jsonify({'status': 'error', 'message': 'Invalid check mode.', 'card': card_data}), 400
     
     card = parse_card_input(card_data)
     if not card:
         return jsonify({'status': 'error', 'message': 'Invalid card format', 'card': card_data})
 
-    balance, charge_error = charge_usage()
+    balance, charge_error = charge_usage(0.08 if mode == 'bare' else 0.10)
     if charge_error:
         return charge_error
     

@@ -949,7 +949,7 @@
                 </div>
             </div>
 
-            <p class="usage-cost">Each generated card costs 0.10 USDT.</p>
+            <p class="usage-cost">每张生成的卡片费用 0.10 USDT.</p>
             <button id="generateBtn" onclick="generateCards()">生成卡片</button>
 
             <div class="result-box" id="cardsResultBox" style="display: none;"></div>
@@ -1005,7 +1005,7 @@
                 <textarea id="binInput" placeholder="434907&#10;402360&#10;411111"></textarea>
             </div>
 
-            <p class="usage-cost">Each valid BIN check costs 0.10 USDT.</p>
+            <p class="usage-cost">每张有效BIN检查费用 0.10 USDT.</p>
             <button id="checkBinBtn" onclick="checkBulkBINs()">检查BINs</button>
 
             <div class="progress-bar" id="binProgressBar" style="display: none;">
@@ -1059,13 +1059,26 @@
         </div>
 
         <div id="stripe-checker" class="tab-content active">
-            <div class="form-group">
-                <label>请输入要检查的卡片信息,多条请用换行分割</label>
-                <textarea id="cardsInput" placeholder="4242424242424242|03|2029|123&#10;5555555555554444|12|2028|456"></textarea>
+            <div class="recharge-toggle stripe-mode-toggle" role="group" aria-label="Stripe check mode">
+                <button class="stripe-mode-option active" type="button" data-form="stripeFullForm" aria-pressed="true">全资</button>
+                <button class="stripe-mode-option" type="button" data-form="stripeBareForm" aria-pressed="false">裸资</button>
             </div>
-
-            <p class="usage-cost">Each card check costs 0.10 USDT.</p>
-            <button id="checkBtn" onclick="checkCards()">测活卡片</button>
+            <form class="stripe-submit-form" id="stripeFullForm" onsubmit="checkCards(event, 'full')">
+                <div class="form-group">
+                    <label for="cardsInputFull">请输入要检查的卡片信息,多条请用换行分割</label>
+                    <textarea id="cardsInputFull" placeholder="4242424242424242|03|2029|123|John Doe|123 Main St, Anytown, USA|90101|+1234567890|johndoe@example.com&#10;5555555555554444|12|2028|456|Jane Smith|456 Oak Ave, Othertown, USA|90202|+1234567890|janesmith@example.com" required></textarea>
+                </div>
+                <p class="usage-cost">每张全资卡片检查费用 0.10 USDT.</p>
+                <button id="checkFullBtn" type="submit">测活卡片</button>
+            </form>
+            <form class="stripe-submit-form" id="stripeBareForm" onsubmit="checkCards(event, 'bare')" hidden>
+                <div class="form-group">
+                    <label for="cardsInputBare">请输入要检查的卡片信息,多条请用换行分割</label>
+                    <textarea id="cardsInputBare" placeholder="4242424242424242|03|2029|123&#10;5555555555554444|12|2028|456" required></textarea>
+                </div>
+                <p class="usage-cost">每张裸资卡片检查费用 0.08 USDT.</p>
+                <button id="checkBareBtn" type="submit">测活卡片</button>
+            </form>
 
             <div class="progress-bar" id="progressBar" style="display: none;">
                 <div class="progress-fill" id="progressFill"></div>
@@ -1489,10 +1502,13 @@
 
         let isChecking = false;
 
-        async function checkCards() {
+        async function checkCards(event, mode) {
+            event.preventDefault();
             if (isChecking) return;
             
-            const cardsInput = document.getElementById('cardsInput').value;
+            const inputId = mode === 'bare' ? 'cardsInputBare' : 'cardsInputFull';
+            const buttonId = mode === 'bare' ? 'checkBareBtn' : 'checkFullBtn';
+            const cardsInput = document.getElementById(inputId).value;
             const cards = cardsInput.split('\n').filter(line => line.trim() !== '');
             
             if (cards.length === 0) {
@@ -1501,8 +1517,8 @@
             }
 
             isChecking = true;
-            document.getElementById('checkBtn').disabled = true;
-            document.getElementById('checkBtn').innerHTML = 'Checking<span class="loading-spinner"></span>';
+            document.getElementById(buttonId).disabled = true;
+            document.getElementById(buttonId).innerHTML = 'Checking<span class="loading-spinner"></span>';
             document.getElementById('checkerResults').innerHTML = '';
             document.getElementById('progressBar').style.display = 'block';
             
@@ -1518,7 +1534,7 @@
                         headers: {
                             'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify({ card })
+                        body: JSON.stringify({ card, mode })
                     });
 
                     const result = await response.json();
@@ -1552,8 +1568,8 @@
             }
             
             isChecking = false;
-            document.getElementById('checkBtn').disabled = false;
-            document.getElementById('checkBtn').textContent = 'Check Cards';
+            document.getElementById(buttonId).disabled = false;
+            document.getElementById(buttonId).textContent = 'Check Cards';
             document.getElementById('progressBar').style.display = 'none';
             document.getElementById('countdown').style.display = 'none';
         }
@@ -1632,6 +1648,19 @@
             } finally {
                 button.disabled = false;
             }
+        });
+
+        document.querySelectorAll('.stripe-mode-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.stripe-mode-option').forEach(item => {
+                    item.classList.remove('active');
+                    item.setAttribute('aria-pressed', 'false');
+                    document.getElementById(item.dataset.form).hidden = true;
+                });
+                option.classList.add('active');
+                option.setAttribute('aria-pressed', 'true');
+                document.getElementById(option.dataset.form).hidden = false;
+            });
         });
 
         document.getElementById('customRechargeAmount').addEventListener('input', event => {
