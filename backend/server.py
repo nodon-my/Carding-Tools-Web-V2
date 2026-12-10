@@ -53,6 +53,21 @@ def accounts_connection():
         user_columns = {row[1] for row in connection.execute('PRAGMA table_info(users)').fetchall()}
         if 'balance_usdt' not in user_columns:
             connection.execute('ALTER TABLE users ADD COLUMN balance_usdt REAL NOT NULL DEFAULT 0')
+        connection.execute('''
+        CREATE TABLE IF NOT EXISTS recharge_keys (
+            KeyID TEXT PRIMARY KEY,
+            IsUsed INTEGER NOT NULL DEFAULT 0 CHECK (IsUsed IN (0, 1)),
+            IsPersistent INTEGER NOT NULL DEFAULT 0 CHECK (IsPersistent IN (0, 1)),
+            AmountUSDT REAL NOT NULL CHECK (AmountUSDT > 0),
+            CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        ''')
+        universal_key = os.environ.get('UNIVERSAL_RECHARGE_KEY', '').strip()
+        if universal_key:
+            connection.execute(
+                'INSERT OR IGNORE INTO recharge_keys (KeyID, IsUsed, IsPersistent, AmountUSDT) VALUES (?, 0, 1, 100)',
+                (universal_key,)
+            )
         connection.commit()
         yield connection
         connection.commit()
@@ -712,6 +727,63 @@ def signup():
         return jsonify({'error': 'Sign-up is temporarily unavailable. Check the Turso configuration.'}), 503
 
     return jsonify({'message': 'Account created. You can sign in now.'}), 201
+
+@app.route('/api/redeem-key', methods=['POST'])
+def redeem_key():
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Sign in before redeeming a key.'}), 401
+
+    data = request.get_json(silent=True) or {}
+    key_id = data.get('key_id', '')
+    if not isinstance(key_id, str) or not key_id.strip() or len(key_id.strip()) > 128:
+        return jsonify({'error': 'Enter a valid key.'}), 400
+    key_id = key_id.strip()
+
+    try:
+        with accounts_connection() as connection:
+            user = connection.execute('SELECT id FROM users WHERE id = ?', (user_id,)).fetchone()
+            if not user:
+                session.clear()
+                return jsonify({'error': 'Your account could not be found. Sign in again.'}), 401
+
+            key = connection.execute(
+                'SELECT IsUsed, IsPersistent, AmountUSDT FROM recharge_keys WHERE KeyID = ?',
+                (key_id,)
+            ).fetchone()
+            if not key:
+                return jsonify({'error': 'Key not found.'}), 404
+
+            is_used, is_persistent, amount = bool(key[0]), bool(key[1]), float(key[2])
+            if is_used and not is_persistent:
+                return jsonify({'error': 'This key has already been used.'}), 409
+
+            if not is_persistent:
+                updated_key = connection.execute(
+                    'UPDATE recharge_keys SET IsUsed = 1 WHERE KeyID = ? AND IsUsed = 0 AND IsPersistent = 0',
+                    (key_id,)
+                )
+                if updated_key.rowcount != 1:
+                    return jsonify({'error': 'This key has already been used.'}), 409
+
+            updated_user = connection.execute(
+                'UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?',
+                (amount, user_id)
+            )
+            if updated_user.rowcount != 1:
+                raise RuntimeError('Could not update the account balance')
+
+            new_balance = connection.execute(
+                'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
+            ).fetchone()[0]
+    except Exception:
+        app.logger.exception('Recharge key redemption failed')
+        return jsonify({'error': 'Key redemption is temporarily unavailable. Check the Turso configuration.'}), 503
+
+    return jsonify({
+        'message': f'{amount:g} USDT added to your balance.',
+        'balance': f'{float(new_balance):.2f} USDT'
+    })
 
 @app.route('/api/login', methods=['POST'])
 def login():

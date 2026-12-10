@@ -1031,6 +1031,7 @@
                         <input type="text" id="rechargeKey" placeholder="输入你的充值 Key" autocomplete="off">
                     </div>
                     <button id="rechargeKeyBtn" type="button">提交 Key</button>
+                    <p id="rechargeKeyStatus" role="status" aria-live="polite" style="margin-top: 12px; color: var(--text-secondary);"></p>
             </div>
             <div class="recharge-section recharge-panel" id="rechargeAmountPanel" role="tabpanel" aria-labelledby="rechargeAmountTab">
                     <h2 id="rechargeAmountHeading">选择充值金额(USDT)</h2>
@@ -1570,6 +1571,38 @@
                 document.getElementById('rechargeAmount').value = option.dataset.amount;
                 document.getElementById('customRechargeAmount').value = '';
             });
+        });
+
+        document.getElementById('rechargeKeyBtn').addEventListener('click', async () => {
+            const keyInput = document.getElementById('rechargeKey');
+            const status = document.getElementById('rechargeKeyStatus');
+            const button = document.getElementById('rechargeKeyBtn');
+            const keyId = keyInput.value.trim();
+            if (!keyId) {
+                status.textContent = '请输入充值 Key。';
+                return;
+            }
+
+            button.disabled = true;
+            status.textContent = '正在验证 Key…';
+            try {
+                const response = await fetch('/api/redeem-key', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key_id: keyId })
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    status.textContent = result.error || 'Key 验证失败。';
+                    return;
+                }
+                status.textContent = `${result.message} 当前余额：${result.balance}`;
+                keyInput.value = '';
+            } catch (error) {
+                status.textContent = '无法连接服务器，请稍后重试。';
+            } finally {
+                button.disabled = false;
+            }
         });
 
         document.getElementById('customRechargeAmount').addEventListener('input', event => {

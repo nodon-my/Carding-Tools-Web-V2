@@ -113,6 +113,15 @@ python app.py
 ### User Accounts on Vercel
 User accounts are stored in Turso. Connect the Turso Marketplace integration to the Vercel project so it provides `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Add a strong random `SESSION_SECRET` environment variable for signed login sessions, then redeploy. The app creates the `users` table automatically when the first sign-up or login request reaches Turso. Passwords are stored as password hashes, never as plain text. Usernames are case-insensitive and must be 3–32 characters using letters, numbers, dots, hyphens, or underscores; passwords must be at least 8 characters.
 
+Recharge keys are stored in the Turso `recharge_keys` table with `KeyID`, `IsUsed`, `IsPersistent`, and `AmountUSDT` columns. Regular keys can be inserted once and can only be redeemed once. The app seeds the persistent 100 USDT key from the server-side `UNIVERSAL_RECHARGE_KEY` environment variable; each successful redemption adds another 100 USDT and leaves `IsUsed` false. Keep this reusable key private, since anyone who has it can repeatedly credit their account. Add the same value to Vercel as `UNIVERSAL_RECHARGE_KEY`, then redeploy.
+
+To add a regular one-time key in the Turso SQL console, run:
+
+```sql
+INSERT INTO recharge_keys (KeyID, IsUsed, IsPersistent, AmountUSDT)
+VALUES ('YOUR-ONE-TIME-KEY', 0, 0, 25);
+```
+
 For local development, copy `.env.example` to `.env` in the project root and replace its example values with your Turso database URL, auth token, and a long random `SESSION_SECRET`. The `.env` file is ignored by Git. Install the requirements and run the Flask app as usual; it loads these local variables automatically.
 
 ## 📝 Usage
