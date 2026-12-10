@@ -781,13 +781,13 @@
     <div class="container">
         <div class="theme-toggle" onclick="toggleTheme()"></div>
         
-        <h1>Carding Tools V2</h1>
+        <h1>螃蟹测活</h1>
         
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('card-generator')">Card Generator</button>
-            <button class="tab-btn" onclick="switchTab('bin-generator')">BIN Gen</button>
-            <button class="tab-btn" onclick="switchTab('bin-checker')">BIN Checker</button>
-            <button class="tab-btn" onclick="switchTab('stripe-checker')">Stripe Checker</button>
+            <button class="tab-btn" onclick="switchTab('stripe-checker')"> 卡片测活</button>
+            <button class="tab-btn active" onclick="switchTab('card-generator')"> 信用卡生成</button>
+            <button class="tab-btn" onclick="switchTab('bin-checker')"> 卡Bin查询</button>
+            <button class="tab-btn" onclick="switchTab('')"> 充值</button>
         </div>
 
         <div class="tabs-wrapper">
@@ -888,7 +888,7 @@
 
         <div id="bin-checker" class="tab-content">
             <div class="form-group">
-                <label>BIN Numbers (one per line)</label>
+                <label>请输入要检查的Bin信息,多条请用换行分割,一次性最多支持1000条</label>
                 <textarea id="binInput" placeholder="434907&#10;402360&#10;411111"></textarea>
             </div>
 
@@ -916,7 +916,7 @@
 
         <div id="stripe-checker" class="tab-content">
             <div class="form-group">
-                <label>Cards to Check (one per line)</label>
+                <label>请输入要检查的卡片信息,多条请用换行分割</label>
                 <textarea id="cardsInput" placeholder="4242424242424242|03|2029|123&#10;5555555555554444|12|2028|456"></textarea>
             </div>
 
