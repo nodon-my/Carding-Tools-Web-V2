@@ -731,17 +731,17 @@ def login():
                 (username.strip().lower(),)
             ).fetchone()
     except Exception:
-        app.logger.exception('Account sign-in lookup failed')
-        return jsonify({'error': 'Sign-in is temporarily unavailable. Check the Turso configuration.'}), 503
+        app.logger.exception('登录查询失败')
+        return jsonify({'error': '登录暂时不可用. 检查Turso配置.'}), 503
 
     if not user or not check_password_hash(user[2], password):
-        return jsonify({'error': 'Invalid username or password.'}), 401
+        return jsonify({'error': '账号或密码错误.'}), 401
 
     session.clear()
     session.permanent = True
     session['user_id'] = user[0]
     session['username'] = user[1]
-    return jsonify({'message': 'Signed in successfully.'})
+    return jsonify({'message': '登录成功.'})
 
 @app.route('/generate', methods=['POST'])
 def generate():
