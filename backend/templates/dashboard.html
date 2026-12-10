@@ -768,6 +768,12 @@
             box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.18);
         }
 
+        .usage-cost {
+            margin: 0 0 10px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
         ::-webkit-scrollbar {
             display: none;
         }
@@ -943,6 +949,7 @@
                 </div>
             </div>
 
+            <p class="usage-cost">Each generated card costs 0.10 USDT.</p>
             <button id="generateBtn" onclick="generateCards()">生成卡片</button>
 
             <div class="result-box" id="cardsResultBox" style="display: none;"></div>
@@ -998,6 +1005,7 @@
                 <textarea id="binInput" placeholder="434907&#10;402360&#10;411111"></textarea>
             </div>
 
+            <p class="usage-cost">Each valid BIN check costs 0.10 USDT.</p>
             <button id="checkBinBtn" onclick="checkBulkBINs()">检查BINs</button>
 
             <div class="progress-bar" id="binProgressBar" style="display: none;">
@@ -1056,6 +1064,7 @@
                 <textarea id="cardsInput" placeholder="4242424242424242|03|2029|123&#10;5555555555554444|12|2028|456"></textarea>
             </div>
 
+            <p class="usage-cost">Each card check costs 0.10 USDT.</p>
             <button id="checkBtn" onclick="checkCards()">测活卡片</button>
 
             <div class="progress-bar" id="progressBar" style="display: none;">
@@ -1235,6 +1244,11 @@
                 });
 
                 const data = await response.json();
+                if (!response.ok) {
+                    if (response.status === 402) alert(data.error);
+                    else alert(data.error || 'Card generation failed.');
+                    break;
+                }
                 generatedCardsList.push(data.card);
 
                 await new Promise(resolve => setTimeout(resolve, 50));
@@ -1355,6 +1369,12 @@
                         },
                         body: JSON.stringify({ bin: binNumber })
                     });
+
+                    if (response.status === 402) {
+                        const errorData = await response.json();
+                        alert(errorData.error);
+                        break;
+                    }
 
                     const binInfoDiv = document.createElement('div');
                     binInfoDiv.className = 'bin-info';
@@ -1502,6 +1522,15 @@
                     });
 
                     const result = await response.json();
+
+                    if (response.status === 402) {
+                        displayResult({
+                            card: card,
+                            status: 'error',
+                            message: result.error
+                        });
+                        break;
+                    }
                     
                     if (!result.message || result.message.trim() === '') {
                         result.message = "The card didn't go through stripe's server, Try again";

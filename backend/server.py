@@ -77,6 +77,39 @@ def accounts_connection():
     finally:
         connection.close()
 
+def charge_usage():
+    user_id = session.get('user_id')
+    if not user_id:
+        return None, (jsonify({'error': 'Sign in to use this tool.'}), 401)
+
+    try:
+        with accounts_connection() as connection:
+            charge = connection.execute(
+                'UPDATE users SET balance_usdt = ROUND(balance_usdt - 0.10, 2) '
+                'WHERE id = ? AND ROUND(balance_usdt, 2) >= 0.10',
+                (user_id,)
+            )
+            if charge.rowcount != 1:
+                user = connection.execute(
+                    'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
+                ).fetchone()
+                if not user:
+                    session.clear()
+                    return None, (jsonify({'error': 'Your account could not be found. Sign in again.'}), 401)
+                balance = float(user[0] or 0)
+                return None, (jsonify({
+                    'error': 'Insufficient balance. Each item costs 0.10 USDT.',
+                    'balance': f'{balance:.2f} USDT'
+                }), 402)
+
+            balance = connection.execute(
+                'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
+            ).fetchone()[0]
+            return float(balance), None
+    except Exception:
+        app.logger.exception('Usage charge failed')
+        return None, (jsonify({'error': 'Could not check or update your balance. Please try again.'}), 503)
+
 def _d(s):
     return base64.b64decode(s).decode('utf-8')
 
@@ -844,9 +877,13 @@ def generate():
     
     if year and len(str(year)) == 2:
         year = '20' + str(year)
+
+    balance, charge_error = charge_usage()
+    if charge_error:
+        return charge_error
     
     card = generate_card(bin_prefix, month, year, cvv)
-    return jsonify({'card': card})
+    return jsonify({'card': card, 'balance': f'{balance:.2f} USDT'})
 
 @app.route('/generate_bin', methods=['POST'])
 def generate_bin_route():
@@ -868,15 +905,23 @@ def generate_bin_route():
 def check_bin_route():
     data = request.json
     bin_number = data.get('bin', '')
+
+    if not isinstance(bin_number, str) or not re.fullmatch(r'\d{6}', bin_number):
+        return jsonify({'error': 'Enter a valid six-digit BIN.'}), 400
+
+    balance, charge_error = charge_usage()
+    if charge_error:
+        return charge_error
     
     result = lookup_bin(bin_number)
     total_bins = get_total_bins()
     
     if result:
         result['total_database'] = total_bins
+        result['balance'] = f'{balance:.2f} USDT'
         return jsonify(result)
     else:
-        return jsonify({'error': 'BIN not found', 'total_database': total_bins}), 404
+        return jsonify({'error': 'BIN not found', 'total_database': total_bins, 'balance': f'{balance:.2f} USDT'}), 404
 
 @app.route('/check', methods=['POST'])
 def check_card():
@@ -886,12 +931,17 @@ def check_card():
     card = parse_card_input(card_data)
     if not card:
         return jsonify({'status': 'error', 'message': 'Invalid card format', 'card': card_data})
+
+    balance, charge_error = charge_usage()
+    if charge_error:
+        return charge_error
     
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     result = loop.run_until_complete(process_card({}, card))
     loop.close()
     
+    result['balance'] = f'{balance:.2f} USDT'
     return jsonify(result)
 
 if __name__ == '__main__':
