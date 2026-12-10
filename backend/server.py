@@ -46,9 +46,13 @@ def accounts_connection():
             username TEXT NOT NULL,
             username_normalized TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            balance_usdt REAL NOT NULL DEFAULT 0
         )
         ''')
+        user_columns = {row[1] for row in connection.execute('PRAGMA table_info(users)').fetchall()}
+        if 'balance_usdt' not in user_columns:
+            connection.execute('ALTER TABLE users ADD COLUMN balance_usdt REAL NOT NULL DEFAULT 0')
         connection.commit()
         yield connection
         connection.commit()
@@ -640,7 +644,30 @@ def index():
 
 @app.route('/user')
 def user_page():
-    return render_template('user.html')
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('index'))
+
+    try:
+        with accounts_connection() as connection:
+            user = connection.execute(
+                'SELECT username, created_at, balance_usdt FROM users WHERE id = ?',
+                (user_id,)
+            ).fetchone()
+    except Exception:
+        app.logger.exception('User profile lookup failed')
+        return render_template('user.html', error_message='Your account details are temporarily unavailable.'), 503
+
+    if not user:
+        session.clear()
+        return redirect(url_for('index'))
+
+    return render_template(
+        'user.html',
+        username=user[0],
+        created_at=f'{user[1]} UTC',
+        balance=f'{float(user[2] or 0):.2f} USDT'
+    )
 
 @app.route('/login')
 def login_page():
