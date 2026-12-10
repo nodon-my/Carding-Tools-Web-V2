@@ -779,8 +779,6 @@
 <body>
     <canvas class="squares-canvas" id="squaresCanvas"></canvas>
     <div class="container">
-        <div class="theme-toggle" onclick="toggleTheme()"></div>
-        
         <h1>螃蟹测活</h1>
         
         <div class="tabs">
@@ -920,7 +918,7 @@
                 <textarea id="cardsInput" placeholder="4242424242424242|03|2029|123&#10;5555555555554444|12|2028|456"></textarea>
             </div>
 
-            <button id="checkBtn" onclick="checkCards()">检查卡片</button>
+            <button id="checkBtn" onclick="checkCards()">测活卡片</button>
 
             <div class="progress-bar" id="progressBar" style="display: none;">
                 <div class="progress-fill" id="progressFill"></div>
@@ -1168,7 +1166,7 @@
             const bins = binInput.split('\n').filter(line => line.trim() !== '');
             
             if (bins.length === 0) {
-                alert('Please enter at least one BIN number');
+                alert('请输入至少一个BIN号码');
                 return;
             }
 
