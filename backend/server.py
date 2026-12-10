@@ -392,7 +392,7 @@ async def process_card(data, card):
         'UseCustomCipherSuites': False,
         'CustomCipherSuites': []
     })
-    
+    print(live)
     data['ExecutingBlock'] = "Random User Agent"
     id = random_user_agent(data, 'all')
     data['id'] = id
@@ -463,8 +463,7 @@ async def process_card(data, card):
         'UseCustomCipherSuites': False,
         'CustomCipherSuites': []
     })
-    print(data.get('SOURCE', ''))
-    print("--------------------------------")
+print(live)
     data['ExecutingBlock'] = "Parse"
     csrf = parse_between_strings(data, data.get('SOURCE', ''), '<meta name="csrf-token" content="', '" />', True, "", "", False)
     data['csrf'] = csrf
@@ -531,7 +530,7 @@ async def process_card(data, card):
         'UseCustomCipherSuites': False,
         'CustomCipherSuites': []
     })
-    
+    print(live)
     data['ExecutingBlock'] = "Parse"
     stripe_id = parse_between_strings(data, data.get('SOURCE', ''), '"id": "', '",', True, "", "", False)
     data['stripe_id'] = stripe_id
@@ -621,7 +620,7 @@ async def process_card(data, card):
         'UseCustomCipherSuites': False,
         'CustomCipherSuites': []
     })
-    
+    print(live)
     data['ExecutingBlock'] = "Parse"
     source = data.get('SOURCE', '')
     source_lower = source.lower()
