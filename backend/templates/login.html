@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Card Tools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, system-ui, sans-serif;
+            color: #fff;
+            background: #0f0f23;
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: radial-gradient(ellipse at 50% 0%, rgba(118, 75, 162, .28), transparent 55%), #0f0f23;
+        }
+        main {
+            width: min(100%, 440px);
+            padding: clamp(26px, 7vw, 42px);
+            border: 1px solid rgba(139, 92, 246, .3);
+            border-radius: 24px;
+            background: rgba(25, 20, 49, .78);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .35), 0 0 30px rgba(139, 92, 246, .12);
+        }
+        .brand {
+            margin: 0 0 8px;
+            text-align: center;
+            font: 800 30px Outfit, Inter, sans-serif;
+            background: linear-gradient(110deg, #8b9cff, #d18cff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        h1 { margin: 0 0 8px; text-align: center; font-size: 23px; }
+        .subtitle { margin: 0 0 28px; text-align: center; color: rgba(255, 255, 255, .68); line-height: 1.5; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+        input {
+            width: 100%;
+            min-height: 48px;
+            padding: 12px 14px;
+            border: 1px solid rgba(139, 92, 246, .35);
+            border-radius: 12px;
+            outline: none;
+            background: rgba(139, 92, 246, .08);
+            color: #fff;
+            font: inherit;
+        }
+        input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139, 92, 246, .2); }
+        button {
+            width: 100%;
+            min-height: 48px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2 65%, #c084fc);
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:hover { filter: brightness(1.08); }
+        :focus-visible { outline: 3px solid #f093fb; outline-offset: 3px; }
+        .notice { min-height: 20px; margin: 14px 0 0; color: #fbbf24; font-size: 13px; line-height: 1.5; }
+        .back-link { display: block; margin-top: 22px; text-align: center; color: #c4b5fd; text-decoration: none; font-size: 14px; }
+        .back-link:hover { color: #fff; }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="brand">Card Tools</p>
+        <h1 id="pageTitle">Welcome back</h1>
+        <p class="subtitle" id="pageSubtitle">Sign in to continue to your account.</p>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" maxlength="32" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" maxlength="1024" autocomplete="current-password" required>
+            </div>
+            <div class="form-group" id="confirmPasswordGroup" hidden>
+                <label for="confirmPassword">Confirm password</label>
+                <input id="confirmPassword" name="confirmPassword" type="password" maxlength="1024" autocomplete="new-password">
+            </div>
+            <button id="submitButton" type="submit">Sign in</button>
+            <p id="loginNotice" class="notice" role="status" aria-live="polite"></p>
+        </form>
+        <a class="back-link" id="modeLink" href="#signup">Don't have an account? Sign up</a>
+    </main>
+    <script>
+        let signupMode = false;
+        const confirmPasswordGroup = document.getElementById('confirmPasswordGroup');
+        const confirmPasswordInput = document.getElementById('confirmPassword');
+        const passwordInput = document.getElementById('password');
+        const modeLink = document.getElementById('modeLink');
+
+        function setSignupMode(enabled) {
+            signupMode = enabled;
+            document.title = enabled ? 'Sign up | Card Tools' : 'Login | Card Tools';
+            document.getElementById('pageTitle').textContent = enabled ? 'Create your account' : 'Welcome back';
+            document.getElementById('pageSubtitle').textContent = enabled
+                ? 'Sign up with a username and password.'
+                : 'Sign in to continue to your account.';
+            document.getElementById('submitButton').textContent = enabled ? 'Sign up' : 'Sign in';
+            passwordInput.autocomplete = enabled ? 'new-password' : 'current-password';
+            confirmPasswordGroup.hidden = !enabled;
+            confirmPasswordInput.required = enabled;
+            confirmPasswordInput.value = '';
+            document.getElementById('loginNotice').textContent = '';
+            modeLink.href = enabled ? '#login' : '#signup';
+            modeLink.textContent = enabled
+                ? 'Already have an account? Sign in'
+                : "Don't have an account? Sign up";
+        }
+
+        modeLink.addEventListener('click', event => {
+            event.preventDefault();
+            setSignupMode(!signupMode);
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const notice = document.getElementById('loginNotice');
+            if (signupMode) {
+                if (passwordInput.value !== confirmPasswordInput.value) {
+                    notice.textContent = 'Passwords do not match.';
+                    return;
+                }
+            }
+
+            const submitButton = document.getElementById('submitButton');
+            submitButton.disabled = true;
+            notice.textContent = signupMode ? 'Creating your account…' : 'Signing in…';
+            try {
+                const response = await fetch(signupMode ? '/api/signup' : '/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value.trim(),
+                        password: passwordInput.value,
+                        confirmPassword: confirmPasswordInput.value
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    notice.textContent = result.error || 'The request could not be completed.';
+                    return;
+                }
+
+                if (signupMode) {
+                    setSignupMode(false);
+                    notice.textContent = result.message;
+                    passwordInput.value = '';
+                } else {
+                    notice.textContent = result.message;
+                    window.location.assign('/');
+                }
+            } catch (error) {
+                notice.textContent = 'Unable to reach the server. Please try again.';
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

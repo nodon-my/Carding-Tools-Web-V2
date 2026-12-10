@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session
 import random
 import asyncio
 import aiohttp
@@ -8,12 +8,55 @@ import base64
 import os
 from datetime import datetime
 from urllib.parse import urlencode
+from contextlib import contextmanager
+from dotenv import load_dotenv
 from fake_useragent import UserAgent
+import libsql
+from werkzeug.security import check_password_hash, generate_password_hash
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(PROJECT_ROOT, '.env'))
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('SESSION_SECRET') or os.environ.get('SECRET_KEY')
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=bool(os.environ.get('VERCEL')),
+    SESSION_COOKIE_SAMESITE='Lax',
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 30,
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(BASE_DIR, '..', 'assets', 'bin_database.csv')
+
+USERNAME_PATTERN = re.compile(r'^[A-Za-z0-9_.-]{3,32}$')
+
+@contextmanager
+def accounts_connection():
+    database_url = os.environ.get('TURSO_DATABASE_URL')
+    auth_token = os.environ.get('TURSO_AUTH_TOKEN')
+    if not database_url or not auth_token:
+        raise RuntimeError('TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be configured')
+
+    connection = libsql.connect(database=database_url, auth_token=auth_token)
+    try:
+        connection.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            username_normalized TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        ''')
+        connection.commit()
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 def _d(s):
     return base64.b64decode(s).decode('utf-8')
@@ -599,6 +642,69 @@ def index():
 @app.route('/user')
 def user_page():
     return render_template('user.html')
+
+@app.route('/login')
+def login_page():
+    return render_template('login.html')
+
+@app.route('/api/signup', methods=['POST'])
+def signup():
+    data = request.get_json(silent=True) or {}
+    username = data.get('username', '')
+    password = data.get('password', '')
+    confirm_password = data.get('confirmPassword', '')
+
+    if not isinstance(username, str) or not USERNAME_PATTERN.fullmatch(username):
+        return jsonify({'error': 'Username must be 3–32 characters and use only letters, numbers, dots, hyphens, or underscores.'}), 400
+    if not isinstance(password, str) or len(password) < 8 or len(password) > 1024:
+        return jsonify({'error': 'Password must be at least 8 characters.'}), 400
+    if password != confirm_password:
+        return jsonify({'error': 'Passwords do not match.'}), 400
+
+    normalized_username = username.lower()
+    try:
+        with accounts_connection() as connection:
+            cursor = connection.execute(
+                'INSERT OR IGNORE INTO users (username, username_normalized, password_hash) VALUES (?, ?, ?)',
+                (username, normalized_username, generate_password_hash(password))
+            )
+            if cursor.rowcount == 0:
+                return jsonify({'error': 'That username is already taken.'}), 409
+    except Exception:
+        app.logger.exception('Account sign-up failed')
+        return jsonify({'error': 'Sign-up is temporarily unavailable. Check the Turso configuration.'}), 503
+
+    return jsonify({'message': 'Account created. You can sign in now.'}), 201
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    if not app.secret_key:
+        return jsonify({'error': 'SESSION_SECRET is not configured on the server.'}), 503
+
+    data = request.get_json(silent=True) or {}
+    username = data.get('username', '')
+    password = data.get('password', '')
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
+        return jsonify({'error': 'Enter your username and password.'}), 400
+
+    try:
+        with accounts_connection() as connection:
+            user = connection.execute(
+                'SELECT id, username, password_hash FROM users WHERE username_normalized = ?',
+                (username.strip().lower(),)
+            ).fetchone()
+    except Exception:
+        app.logger.exception('Account sign-in lookup failed')
+        return jsonify({'error': 'Sign-in is temporarily unavailable. Check the Turso configuration.'}), 503
+
+    if not user or not check_password_hash(user[2], password):
+        return jsonify({'error': 'Invalid username or password.'}), 401
+
+    session.clear()
+    session.permanent = True
+    session['user_id'] = user[0]
+    session['username'] = user[1]
+    return jsonify({'message': 'Signed in successfully.'})
 
 @app.route('/generate', methods=['POST'])
 def generate():

@@ -90,6 +90,7 @@
             max-width: 850px;
             display: flex;
             justify-content: flex-end;
+            gap: 10px;
             margin-bottom: 14px;
             position: relative;
             z-index: 1;
@@ -883,6 +884,7 @@
 <body>
     <canvas class="squares-canvas" id="squaresCanvas"></canvas>
     <header class="site-header">
+        <a class="user-link" href="/login">Sign in</a>
         <a class="user-link" href="/user" aria-label="Open user page"><span aria-hidden="true">👤</span></a>
     </header>
     <div class="container">
@@ -1573,7 +1575,14 @@
 
         document.getElementById('customRechargeAmount').addEventListener('input', event => {
             const customAmount = event.target.value;
-            if (customAmount === '' || Number(customAmount) < 1) return;
+            if (customAmount === '' || !Number.isFinite(Number(customAmount)) || Number(customAmount) < 1) {
+                document.getElementById('rechargeAmount').value = '';
+                document.querySelectorAll('.recharge-option').forEach(option => {
+                    option.classList.remove('selected');
+                    option.setAttribute('aria-pressed', 'false');
+                });
+                return;
+            }
 
             document.getElementById('rechargeAmount').value = customAmount;
             document.querySelectorAll('.recharge-option').forEach(option => {

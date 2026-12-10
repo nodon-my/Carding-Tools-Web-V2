@@ -110,6 +110,11 @@ python app.py
 2. Import to Vercel
 3. Deploy automatically (vercel.json configured)
 
+### User Accounts on Vercel
+User accounts are stored in Turso. Connect the Turso Marketplace integration to the Vercel project so it provides `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Add a strong random `SESSION_SECRET` environment variable for signed login sessions, then redeploy. The app creates the `users` table automatically when the first sign-up or login request reaches Turso. Passwords are stored as password hashes, never as plain text. Usernames are case-insensitive and must be 3–32 characters using letters, numbers, dots, hyphens, or underscores; passwords must be at least 8 characters.
+
+For local development, copy `.env.example` to `.env` in the project root and replace its example values with your Turso database URL, auth token, and a long random `SESSION_SECRET`. The `.env` file is ignored by Git. Install the requirements and run the Flask app as usual; it loads these local variables automatically.
+
 ## 📝 Usage
 
 ### Card Generator
