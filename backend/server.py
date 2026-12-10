@@ -673,6 +673,11 @@ def user_page():
 def login_page():
     return render_template('login.html')
 
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return redirect(url_for('index'))
+
 @app.route('/dashboard')
 def dashboard():
     if not session.get('user_id'):

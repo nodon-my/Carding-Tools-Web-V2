@@ -76,26 +76,25 @@
 </head>
 <body>
     <main>
-        <p class="brand">Card Tools</p>
-        <h1 id="pageTitle">Welcome back</h1>
-        <p class="subtitle" id="pageSubtitle">Sign in to continue to your account.</p>
+        <p class="brand">螃蟹测活</p>
+        <h1 id="pageTitle">欢迎登录</h1>
         <form id="loginForm">
             <div class="form-group">
-                <label for="username">Username</label>
+                <label for="username">账号</label>
                 <input id="username" name="username" type="text" maxlength="32" autocomplete="username" required>
             </div>
             <div class="form-group">
-                <label for="password">Password</label>
+                <label for="password">密码</label>
                 <input id="password" name="password" type="password" maxlength="1024" autocomplete="current-password" required>
             </div>
             <div class="form-group" id="confirmPasswordGroup" hidden>
-                <label for="confirmPassword">Confirm password</label>
+                <label for="confirmPassword">确认密码</label>
                 <input id="confirmPassword" name="confirmPassword" type="password" maxlength="1024" autocomplete="new-password">
             </div>
-            <button id="submitButton" type="submit">Sign in</button>
+            <button id="submitButton" type="submit">登录</button>
             <p id="loginNotice" class="notice" role="status" aria-live="polite"></p>
         </form>
-        <a class="back-link" id="modeLink" href="#signup">Don't have an account? Sign up</a>
+        <a class="back-link" id="modeLink" href="#signup">没有账号? 注册</a>
     </main>
     <script>
         let signupMode = false;
@@ -106,12 +105,12 @@
 
         function setSignupMode(enabled) {
             signupMode = enabled;
-            document.title = enabled ? 'Sign up | Card Tools' : 'Login | Card Tools';
-            document.getElementById('pageTitle').textContent = enabled ? 'Create your account' : 'Welcome back';
+            document.title = enabled ? '注册 | 螃蟹测活' : '登录 | 螃蟹测活';
+            document.getElementById('pageTitle').textContent = enabled ? '创建账号' : '欢迎登录';
             document.getElementById('pageSubtitle').textContent = enabled
-                ? 'Sign up with a username and password.'
-                : 'Sign in to continue to your account.';
-            document.getElementById('submitButton').textContent = enabled ? 'Sign up' : 'Sign in';
+                ? '注册账号和密码.'
+                : '登录继续使用账号.';
+            document.getElementById('submitButton').textContent = enabled ? '注册' : '登录';
             passwordInput.autocomplete = enabled ? 'new-password' : 'current-password';
             confirmPasswordGroup.hidden = !enabled;
             confirmPasswordInput.required = enabled;
@@ -119,8 +118,8 @@
             document.getElementById('loginNotice').textContent = '';
             modeLink.href = enabled ? '#login' : '#signup';
             modeLink.textContent = enabled
-                ? 'Already have an account? Sign in'
-                : "Don't have an account? Sign up";
+                ? '已有账号? 登录'
+                : "没有账号? 注册";
         }
 
         modeLink.addEventListener('click', event => {
@@ -133,14 +132,14 @@
             const notice = document.getElementById('loginNotice');
             if (signupMode) {
                 if (passwordInput.value !== confirmPasswordInput.value) {
-                    notice.textContent = 'Passwords do not match.';
+                    notice.textContent = '密码不匹配.';
                     return;
                 }
             }
 
             const submitButton = document.getElementById('submitButton');
             submitButton.disabled = true;
-            notice.textContent = signupMode ? 'Creating your account…' : 'Signing in…';
+            notice.textContent = signupMode ? '创建账号…' : '登录…';
             try {
                 const response = await fetch(signupMode ? '/api/signup' : '/api/login', {
                     method: 'POST',
@@ -153,7 +152,7 @@
                 });
                 const result = await response.json();
                 if (!response.ok) {
-                    notice.textContent = result.error || 'The request could not be completed.';
+                    notice.textContent = result.error || '请求失败.';
                     return;
                 }
 
@@ -166,7 +165,7 @@
                     window.location.assign('/dashboard');
                 }
             } catch (error) {
-                notice.textContent = 'Unable to reach the server. Please try again.';
+                notice.textContent = '无法连接到服务器. 请稍后再试.';
             } finally {
                 submitButton.disabled = false;
             }

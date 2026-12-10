@@ -47,6 +47,24 @@
         .detail-row:last-child { border-bottom: 0; }
         dt { color: rgba(255, 255, 255, .72); }
         dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+        .account-actions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .account-actions form { margin: 0; }
+        .account-actions button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
         a {
             display: inline-block;
             padding: 12px 18px;
@@ -61,18 +79,23 @@
 </head>
 <body>
     <main>
-        <h1>Your Account</h1>
+        <h1>个人资料</h1>
         {% if error_message %}
         <p class="subtitle error">{{ error_message }}</p>
         {% else %}
-        <p class="subtitle">Account details and current balance.</p>
+        <p class="subtitle">账号详情和当前余额.</p>
         <dl>
-            <div class="detail-row"><dt>Username</dt><dd>{{ username }}</dd></div>
-            <div class="detail-row"><dt>Current balance</dt><dd>{{ balance }}</dd></div>
-            <div class="detail-row"><dt>Account created</dt><dd>{{ created_at }}</dd></div>
+            <div class="detail-row"><dt>账号</dt><dd>{{ username }}</dd></div>
+            <div class="detail-row"><dt>当前余额</dt><dd>{{ balance }}</dd></div>
+            <div class="detail-row"><dt>账号创建时间</dt><dd>{{ created_at }}</dd></div>
         </dl>
         {% endif %}
-        <a href="/dashboard">Back to dashboard</a>
+        <div class="account-actions">
+            <a href="/dashboard">返回主页</a>
+            <form action="/logout" method="post">
+                <button type="submit">退出登录</button>
+            </form>
+        </div>
     </main>
 </body>
 </html>
