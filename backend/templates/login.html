@@ -163,7 +163,7 @@
                     passwordInput.value = '';
                 } else {
                     notice.textContent = result.message;
-                    window.location.assign('/');
+                    window.location.assign('/dashboard');
                 }
             } catch (error) {
                 notice.textContent = 'Unable to reach the server. Please try again.';
