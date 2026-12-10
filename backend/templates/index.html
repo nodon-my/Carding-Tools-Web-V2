@@ -1021,17 +1021,17 @@
 
         <div id="recharge" class="tab-content">
             <div class="recharge-toggle" role="tablist" aria-label="充值方式">
-                <button id="rechargeKeyTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="rechargeKeyPanel" onclick="showRechargePanel('key')">使用 Key</button>
-                <button id="rechargeAmountTab" type="button" role="tab" aria-selected="false" aria-controls="rechargeAmountPanel" onclick="showRechargePanel('amount')">选择金额</button>
+                <button id="rechargeAmountTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="rechargeAmountPanel" onclick="showRechargePanel('amount')">选择金额</button>
+                <button id="rechargeKeyTab" type="button" role="tab" aria-selected="false" aria-controls="rechargeKeyPanel" onclick="showRechargePanel('key')">使用 Key</button>
             </div>
-            <div class="recharge-section recharge-panel" id="rechargeKeyPanel" role="tabpanel" aria-labelledby="rechargeKeyTab">
+            <div class="recharge-section recharge-panel" id="rechargeKeyPanel" role="tabpanel" aria-labelledby="rechargeKeyTab" hidden>
                     <h2 id="rechargeKeyHeading">使用充值 Key</h2>
                     <div class="form-group">
                         <input type="text" id="rechargeKey" placeholder="输入你的充值 Key" autocomplete="off">
                     </div>
                     <button id="rechargeKeyBtn" type="button">提交 Key</button>
             </div>
-            <div class="recharge-section recharge-panel" id="rechargeAmountPanel" role="tabpanel" aria-labelledby="rechargeAmountTab" hidden>
+            <div class="recharge-section recharge-panel" id="rechargeAmountPanel" role="tabpanel" aria-labelledby="rechargeAmountTab">
                     <h2 id="rechargeAmountHeading">选择充值金额(USDT)</h2>
                     <div class="recharge-options" role="group" aria-label="选择充值金额">
                         <button class="recharge-option" type="button" data-amount="10" aria-pressed="false">10 USDT</button>
