@@ -694,6 +694,79 @@
             font-size: 15px;
         }
 
+        .recharge-toggle {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 18px;
+            padding: 6px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+        }
+
+        .recharge-toggle button {
+            padding: 12px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-secondary);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .recharge-toggle button.active {
+            color: #fff;
+            background: var(--accent-gradient);
+            box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
+        }
+
+        .recharge-panel[hidden] {
+            display: none;
+        }
+
+        .recharge-section {
+            padding: 22px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+        }
+
+        .recharge-section h2 {
+            color: var(--text-primary);
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+
+        .recharge-options {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .recharge-option {
+            min-height: 56px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .recharge-option:hover,
+        .recharge-option.selected {
+            border-color: #a78bfa;
+            background: rgba(139, 92, 246, 0.2);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.18);
+        }
+
         ::-webkit-scrollbar {
             display: none;
         }
@@ -819,7 +892,7 @@
             <button class="tab-btn active" onclick="switchTab('stripe-checker')"> 卡片测活</button>
             <button class="tab-btn" onclick="switchTab('bin-checker')"> 卡Bin查询</button>
             <button class="tab-btn" onclick="switchTab('card-generator')"> 信用卡生成</button>
-            <button class="tab-btn" onclick="switchTab('')"> 充值</button>
+            <button class="tab-btn" onclick="switchTab('recharge')"> 充值</button>
         </div>
 
         <div class="tabs-wrapper">
@@ -944,6 +1017,35 @@
             </div>
 
             <div id="binInfoContainer"></div>
+        </div>
+
+        <div id="recharge" class="tab-content">
+            <div class="recharge-toggle" role="tablist" aria-label="充值方式">
+                <button id="rechargeKeyTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="rechargeKeyPanel" onclick="showRechargePanel('key')">使用 Key</button>
+                <button id="rechargeAmountTab" type="button" role="tab" aria-selected="false" aria-controls="rechargeAmountPanel" onclick="showRechargePanel('amount')">选择金额</button>
+            </div>
+            <div class="recharge-section recharge-panel" id="rechargeKeyPanel" role="tabpanel" aria-labelledby="rechargeKeyTab">
+                    <h2 id="rechargeKeyHeading">使用充值 Key</h2>
+                    <div class="form-group">
+                        <input type="text" id="rechargeKey" placeholder="输入你的充值 Key" autocomplete="off">
+                    </div>
+                    <button id="rechargeKeyBtn" type="button">提交 Key</button>
+            </div>
+            <div class="recharge-section recharge-panel" id="rechargeAmountPanel" role="tabpanel" aria-labelledby="rechargeAmountTab" hidden>
+                    <h2 id="rechargeAmountHeading">选择充值金额(USDT)</h2>
+                    <div class="recharge-options" role="group" aria-label="选择充值金额">
+                        <button class="recharge-option" type="button" data-amount="10" aria-pressed="false">10 USDT</button>
+                        <button class="recharge-option" type="button" data-amount="25" aria-pressed="false">25 USDT</button>
+                        <button class="recharge-option" type="button" data-amount="50" aria-pressed="false">50 USDT</button>
+                        <button class="recharge-option" type="button" data-amount="100" aria-pressed="false">100 USDT</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="customRechargeAmount">或输入自定义金额 (USDT)</label>
+                        <input type="number" id="customRechargeAmount" placeholder="输入金额" min="1" step="any" inputmode="decimal">
+                    </div>
+                    <input type="hidden" id="rechargeAmount" value="10">
+                    <button id="rechargeBtn" type="button" onclick="recharge()">充值</button>
+            </div>
         </div>
 
         <div id="stripe-checker" class="tab-content active">
@@ -1090,6 +1192,16 @@
             
             event.target.classList.add('active');
             document.getElementById(tab).classList.add('active');
+        }
+
+        function showRechargePanel(mode) {
+            const showKey = mode === 'key';
+            document.getElementById('rechargeKeyPanel').hidden = !showKey;
+            document.getElementById('rechargeAmountPanel').hidden = showKey;
+            document.getElementById('rechargeKeyTab').classList.toggle('active', showKey);
+            document.getElementById('rechargeAmountTab').classList.toggle('active', !showKey);
+            document.getElementById('rechargeKeyTab').setAttribute('aria-selected', String(showKey));
+            document.getElementById('rechargeAmountTab').setAttribute('aria-selected', String(!showKey));
         }
 
         async function generateCards() {
@@ -1445,6 +1557,33 @@
             
             countdownDiv.style.display = 'none';
         }
+
+        document.querySelectorAll('.recharge-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.recharge-option').forEach(item => {
+                    item.classList.remove('selected');
+                    item.setAttribute('aria-pressed', 'false');
+                });
+                option.classList.add('selected');
+                option.setAttribute('aria-pressed', 'true');
+                document.getElementById('rechargeAmount').value = option.dataset.amount;
+                document.getElementById('customRechargeAmount').value = '';
+            });
+        });
+
+        document.getElementById('customRechargeAmount').addEventListener('input', event => {
+            const customAmount = event.target.value;
+            if (customAmount === '' || Number(customAmount) < 1) return;
+
+            document.getElementById('rechargeAmount').value = customAmount;
+            document.querySelectorAll('.recharge-option').forEach(option => {
+                const isSelected = Number(option.dataset.amount) === Number(customAmount);
+                option.classList.toggle('selected', isSelected);
+                option.setAttribute('aria-pressed', String(isSelected));
+            });
+        });
+
+        document.querySelector('.recharge-option[data-amount="10"]').click();
     </script>
 </body>
 </html>
