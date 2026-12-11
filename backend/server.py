@@ -33,8 +33,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(BASE_DIR, '..', 'assets', 'bin_database.csv')
 
 USERNAME_PATTERN = re.compile(r'^[A-Za-z0-9_.-]{3,32}$')
-POINTS_PER_USDT = 10
-TELEGRAM_REWARD_USDT = 20
+POINTS_PER_USDT = 100
+TELEGRAM_REWARD_USDT = 0.2
 
 def usdt_to_points(amount):
     return round(float(amount) * POINTS_PER_USDT, 1)
@@ -111,7 +111,7 @@ def accounts_connection():
     finally:
         connection.close()
 
-def charge_usage(cost_points=1):
+def charge_usage(cost_points=10):
     cost_points = round(float(cost_points), 1)
     cost_usdt = round(cost_points / POINTS_PER_USDT, 2)
     user_id = session.get('user_id')
@@ -817,7 +817,7 @@ def check_card():
     if not card:
         return jsonify({'status': 'error', 'message': 'Invalid card format', 'card': card_data})
 
-    balance, charge_error = charge_usage(0.8 if mode == 'bare' else 1)
+    balance, charge_error = charge_usage(8 if mode == 'bare' else 10)
     if charge_error:
         return charge_error
     

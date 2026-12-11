@@ -970,7 +970,7 @@
                 </div>
             </div>
 
-            <p class="usage-cost">每张生成的卡片费用 1 积分.</p>
+            <p class="usage-cost">每张生成的卡片费用 10 积分.</p>
             <button id="generateBtn" onclick="generateCards()">生成卡片</button>
 
             <div class="result-box" id="cardsResultBox" style="display: none;"></div>
@@ -1026,7 +1026,7 @@
                 <textarea id="binInput" placeholder="434907&#10;402360&#10;411111"></textarea>
             </div>
 
-            <p class="usage-cost">每张有效BIN检查费用 1 积分.</p>
+            <p class="usage-cost">每张有效BIN检查费用 10 积分.</p>
             <button id="checkBinBtn" onclick="checkBulkBINs()">检查BINs</button>
 
             <div class="progress-bar" id="binProgressBar" style="display: none;">
@@ -1071,15 +1071,15 @@
             </div>
             <div class="recharge-section recharge-panel" id="rechargeAmountPanel" role="tabpanel" aria-labelledby="rechargeAmountTab">
                     <h2 id="rechargeAmountHeading">选择充值金额 (USDT)</h2>
-                    <p class="usage-cost">1 USDT = 10 积分</p>
+                    <p class="usage-cost">1 USDT = 100 积分</p>
                     <div class="recharge-options" role="group" aria-label="选择充值金额">
-                        <button class="recharge-option" type="button" data-amount="10" aria-pressed="false">10 USDT · 100 积分</button>
-                        <button class="recharge-option" type="button" data-amount="25" aria-pressed="false">25 USDT · 250 积分</button>
-                        <button class="recharge-option" type="button" data-amount="50" aria-pressed="false">50 USDT · 500 积分</button>
-                        <button class="recharge-option" type="button" data-amount="100" aria-pressed="false">100 USDT · 1000 积分</button>
+                        <button class="recharge-option" type="button" data-amount="10" aria-pressed="false">10 USDT · 1000 积分</button>
+                        <button class="recharge-option" type="button" data-amount="25" aria-pressed="false">25 USDT · 2500 积分</button>
+                        <button class="recharge-option" type="button" data-amount="50" aria-pressed="false">50 USDT · 5000 积分</button>
+                        <button class="recharge-option" type="button" data-amount="100" aria-pressed="false">100 USDT · 10000 积分</button>
                     </div>
                     <div class="form-group">
-                        <label for="customRechargeAmount">或输入充值金额 (USDT; 1 USDT = 10 积分)</label>
+                        <label for="customRechargeAmount">或输入充值金额 (USDT; 1 USDT = 100 积分)</label>
                         <input type="number" id="customRechargeAmount" placeholder="输入金额" min="1" step="any" inputmode="decimal">
                     </div>
                     <input type="hidden" id="rechargeAmount" value="10">
@@ -1097,7 +1097,7 @@
                     <label for="cardsInputFull">请输入要检查的卡片信息,多条请用换行分割</label>
                     <textarea id="cardsInputFull" placeholder="4242424242424242|03|2029|123|John Doe|123 Main St, Anytown, USA|90101|+1234567890|johndoe@example.com&#10;5555555555554444|12|2028|456|Jane Smith|456 Oak Ave, Othertown, USA|90202|+1234567890|janesmith@example.com" required></textarea>
                 </div>
-                <p class="usage-cost">每张全资卡片检查费用 1 积分.</p>
+                <p class="usage-cost">每张全资卡片检查费用 10 积分.</p>
                 <button id="checkFullBtn" type="submit">测活卡片</button>
             </form>
             <form class="stripe-submit-form" id="stripeBareForm" onsubmit="checkCards(event, 'bare')" hidden>
@@ -1105,7 +1105,7 @@
                     <label for="cardsInputBare">请输入要检查的卡片信息,多条请用换行分割</label>
                     <textarea id="cardsInputBare" placeholder="4242424242424242|03|2029|123&#10;5555555555554444|12|2028|456" required></textarea>
                 </div>
-                <p class="usage-cost">每张裸资卡片检查费用 0.8 积分.</p>
+                <p class="usage-cost">每张裸资卡片检查费用 8 积分.</p>
                 <button id="checkBareBtn" type="submit">测活卡片</button>
             </form>
 
