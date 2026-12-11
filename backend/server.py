@@ -77,6 +77,7 @@ def accounts_connection():
         CREATE TABLE IF NOT EXISTS telegram_accounts (
             TelegramUserID TEXT PRIMARY KEY,
             TelegramUsername TEXT,
+            WebsiteUsername TEXT,
             UserID INTEGER NOT NULL UNIQUE,
             RedeemedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
@@ -84,6 +85,8 @@ def accounts_connection():
         telegram_columns = {row[1] for row in connection.execute('PRAGMA table_info(telegram_accounts)').fetchall()}
         if 'TelegramUsername' not in telegram_columns:
             connection.execute('ALTER TABLE telegram_accounts ADD COLUMN TelegramUsername TEXT')
+        if 'WebsiteUsername' not in telegram_columns:
+            connection.execute('ALTER TABLE telegram_accounts ADD COLUMN WebsiteUsername TEXT')
         universal_key = os.environ.get('UNIVERSAL_RECHARGE_KEY', '').strip()
         if universal_key:
             connection.execute(
@@ -444,7 +447,7 @@ def dashboard():
     if not session.get('user_id'):
         return redirect(url_for('index'))
     telegram_bot_username = os.environ.get('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
-    telegram_free_points = max(0, float(os.environ.get('TELEGRAM_FREE_POINTS_USDT', '1')))
+    telegram_free_points = 20.0
     return render_template('dashboard.html', telegram_bot_username=telegram_bot_username, telegram_free_points=telegram_free_points)
 
 @app.route('/api/telegram/link', methods=['POST'])
@@ -518,24 +521,37 @@ def telegram_webhook():
     if chat_id and telegram_user_id and parts and parts[0].split('@')[0] == '/start' and len(parts) > 1:
         code = parts[1]
         try:
-            reward = max(0, float(os.environ.get('TELEGRAM_FREE_POINTS_USDT', '1')))
+            reward = 20.0
             with accounts_connection() as connection:
                 link = connection.execute('SELECT UserID, ExpiresAt, TelegramUserID FROM telegram_link_codes WHERE Code = ?', (code,)).fetchone()
                 if link and datetime.fromisoformat(link[1]) > datetime.now(timezone.utc):
                     existing_tg = connection.execute('SELECT UserID FROM telegram_accounts WHERE TelegramUserID = ?', (str(telegram_user_id),)).fetchone()
+                    existing_tg_username = None
+                    if telegram_username:
+                        existing_tg_username = connection.execute(
+                            'SELECT UserID FROM telegram_accounts WHERE LOWER(TelegramUsername) = LOWER(?)',
+                            (telegram_username,)
+                        ).fetchone()
                     existing_user = connection.execute('SELECT TelegramUserID FROM telegram_accounts WHERE UserID = ?', (link[0],)).fetchone()
-                    if existing_tg and existing_tg[0] != link[0]:
-                        reply = 'This Telegram account is already connected to another website account.'
+                    if existing_tg or existing_tg_username:
+                        reply = 'User is registered.'
                     elif existing_user and existing_user[0] != str(telegram_user_id):
-                        reply = 'Your website account is already connected to another Telegram account.'
+                        reply = 'This website account is already connected to another Telegram account.'
                     else:
-                        connection.execute('UPDATE telegram_link_codes SET TelegramUserID = ? WHERE Code = ?', (str(telegram_user_id), code))
-                        inserted = connection.execute('INSERT OR IGNORE INTO telegram_accounts (TelegramUserID, TelegramUsername, UserID) VALUES (?, ?, ?)', (str(telegram_user_id), telegram_username, link[0]))
-                        if inserted.rowcount == 1:
-                            connection.execute('UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?', (reward, link[0]))
-                            reply = f'Telegram connected! {reward:g} free points have been added to your website balance.'
+                        website_user = connection.execute('SELECT username FROM users WHERE id = ?', (link[0],)).fetchone()
+                        if not website_user:
+                            reply = 'The website account could not be found. Please sign in again and retry.'
                         else:
-                            reply = 'Telegram connected. Your free points have already been redeemed.'
+                            connection.execute('UPDATE telegram_link_codes SET TelegramUserID = ? WHERE Code = ?', (str(telegram_user_id), code))
+                            inserted = connection.execute(
+                                'INSERT OR IGNORE INTO telegram_accounts (TelegramUserID, TelegramUsername, WebsiteUsername, UserID) VALUES (?, ?, ?, ?)',
+                                (str(telegram_user_id), telegram_username, website_user[0], link[0])
+                            )
+                            if inserted.rowcount == 1:
+                                connection.execute('UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?', (reward, link[0]))
+                                reply = f'Telegram connected! {reward:g} free points have been added to your website balance.'
+                            else:
+                                reply = 'User is registered.'
                 elif link:
                     reply = 'This connect link has expired. Create a new one on the website.'
         except Exception:
