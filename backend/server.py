@@ -363,13 +363,17 @@ def parse_card_input(card_input):
         return None
 
 async def process_card(data, card):
-    API_URL = "https://api.chkr.cc/"
-    data_str = f"{card['card']}|{card['month']}|{card['year']}|{card['cvv']}"
-    try:
-        resp = requests.post(API_URL, json={"data": data_str}, timeout=15)
-        return resp.json()
-    except Exception as e:
-        return {"code": 2, "status": "Unknown", "message": str(e), "card": {"card": data_str}}
+    response = requests.request(
+        "POST",
+        "https://console.chkr.cc/card",
+        headers={
+            "X-API-Key": "ak_be165bea6e8a5e6ea18125b8b59fb4b95ead0daaee2502d4c4486270737e248b",
+            "Content-Type": "application/json"
+        },
+        data="{\n  \"data\": \"4242424242424242|12|2025|123\"\n}"
+    )
+    print(response.status_code)
+    print(response.text)
 
 @app.route('/')
 def index():
