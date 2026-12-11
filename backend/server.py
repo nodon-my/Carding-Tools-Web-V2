@@ -450,6 +450,29 @@ def dashboard():
     telegram_free_points = 20.0
     return render_template('dashboard.html', telegram_bot_username=telegram_bot_username, telegram_free_points=telegram_free_points)
 
+def register_telegram_webhook():
+    bot_token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
+    webhook_secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '').strip()
+    base_url = os.environ.get('TELEGRAM_WEBHOOK_BASE_URL', '').strip().rstrip('/')
+    if not bot_token or not webhook_secret or not base_url:
+        raise RuntimeError('Set TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, and TELEGRAM_WEBHOOK_BASE_URL in the Vercel environment.')
+    if not base_url.startswith('https://'):
+        raise RuntimeError('TELEGRAM_WEBHOOK_BASE_URL must be a public HTTPS URL.')
+    payload = json.dumps({
+        'url': f'{base_url}/api/telegram/webhook',
+        'secret_token': webhook_secret,
+        'allowed_updates': ['message'],
+    }).encode('utf-8')
+    req = urllib.request.Request(
+        f'https://api.telegram.org/bot{bot_token}/setWebhook',
+        data=payload,
+        headers={'Content-Type': 'application/json'},
+    )
+    with urllib.request.urlopen(req, timeout=5) as response:
+        result = json.loads(response.read().decode('utf-8'))
+    if not result.get('ok'):
+        raise RuntimeError(result.get('description', 'Telegram rejected the webhook configuration.'))
+
 @app.route('/api/telegram/link', methods=['POST'])
 def create_telegram_link():
     user_id = session.get('user_id')
@@ -470,6 +493,11 @@ def create_telegram_link():
             return jsonify({'error': 'Could not look up the bot username. Check that TELEGRAM_BOT_TOKEN is correct, or set TELEGRAM_BOT_USERNAME.'}), 503
         if not username:
             return jsonify({'error': 'Telegram did not return a bot username. Set TELEGRAM_BOT_USERNAME in the server environment.'}), 503
+    try:
+        register_telegram_webhook()
+    except Exception as error:
+        app.logger.exception('Telegram webhook registration failed')
+        return jsonify({'error': f'Could not start the Telegram bot: {error}'}), 503
     code = secrets.token_urlsafe(18)
     expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
     try:
