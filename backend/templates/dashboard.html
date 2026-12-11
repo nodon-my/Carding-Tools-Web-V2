@@ -1026,7 +1026,7 @@
                 <textarea id="binInput" placeholder="434907&#10;402360&#10;411111"></textarea>
             </div>
 
-            <p class="usage-cost">每张有效BIN检查费用 10 积分.</p>
+            <p class="usage-cost">BIN 查询免费.</p>
             <button id="checkBinBtn" onclick="checkBulkBINs()">检查BINs</button>
 
             <div class="progress-bar" id="binProgressBar" style="display: none;">
@@ -1411,12 +1411,6 @@
                         },
                         body: JSON.stringify({ bin: binNumber })
                     });
-
-                    if (response.status === 402) {
-                        const errorData = await response.json();
-                        alert(errorData.error);
-                        break;
-                    }
 
                     const binInfoDiv = document.createElement('div');
                     binInfoDiv.className = 'bin-info';

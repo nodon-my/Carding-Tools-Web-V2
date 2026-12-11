@@ -119,7 +119,7 @@ The recharge panel has a **Connect Telegram** button. It creates a short-lived, 
 
 To create and connect the bot, message [@BotFather](https://t.me/BotFather) in Telegram, use `/newbot`, and choose its display name and unique username. Set these server-side environment variables in `.env` for local use or the deployment's environment settings: `TELEGRAM_BOT_TOKEN` (BotFather's secret token), `TELEGRAM_BOT_USERNAME` (username without `@`), `TELEGRAM_WEBHOOK_SECRET` (a random secret of 1–256 letters, digits, `_`, or `-`), and `TELEGRAM_WEBHOOK_BASE_URL` (the public HTTPS app URL). Never put the bot token in frontend code or commit it. The app registers or refreshes Telegram's webhook automatically when a signed-in user clicks **Connect Telegram**, so no always-on bot process is needed. `python backend/setup_telegram_webhook.py` is also available for manual setup. The public server must be reachable over HTTPS. Telegram Start verifies the account and the page shows the updated balance when the user returns.
 
-Each generated card and valid BIN lookup costs 10 积分. Stripe checks cost 1 积分 per line in 全资 mode and 0.8 积分 per line in 裸资 mode. The server atomically checks and deducts the balance for every item; requests stop with an insufficient-points response when the account cannot cover the next item. BIN generation is not charged.
+Card generation costs 10 积分 per card. BIN lookups and BIN generation are free. Stripe checks cost 1 积分 per line in 全资 mode and 0.8 积分 per line in 裸资 mode. The server atomically checks and deducts the balance for every charged item; requests stop with an insufficient-points response when the account cannot cover the next item.
 
 To add a regular one-time key in the Turso SQL console, run:
 

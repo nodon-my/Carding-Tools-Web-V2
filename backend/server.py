@@ -788,25 +788,22 @@ def generate_bin_route():
 
 @app.route('/check_bin', methods=['POST'])
 def check_bin_route():
+    if not session.get('user_id'):
+        return jsonify({'error': 'Sign in to use this tool.'}), 401
     data = request.json
     bin_number = data.get('bin', '')
 
     if not isinstance(bin_number, str) or not re.fullmatch(r'\d{6}', bin_number):
         return jsonify({'error': 'Enter a valid six-digit BIN.'}), 400
 
-    balance, charge_error = charge_usage()
-    if charge_error:
-        return charge_error
-    
     result = lookup_bin(bin_number)
     total_bins = get_total_bins()
     
     if result:
         result['total_database'] = total_bins
-        result['balance'] = format_points(balance)
         return jsonify(result)
     else:
-        return jsonify({'error': 'BIN not found', 'total_database': total_bins, 'balance': format_points(balance)}), 404
+        return jsonify({'error': 'BIN not found', 'total_database': total_bins}), 404
 
 @app.route('/check', methods=['POST'])
 def check_card():
