@@ -33,6 +33,15 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(BASE_DIR, '..', 'assets', 'bin_database.csv')
 
 USERNAME_PATTERN = re.compile(r'^[A-Za-z0-9_.-]{3,32}$')
+POINTS_PER_USDT = 10
+TELEGRAM_REWARD_USDT = 20
+
+def usdt_to_points(amount):
+    return round(float(amount) * POINTS_PER_USDT, 1)
+
+def format_points(amount):
+    points = round(float(amount), 1)
+    return f'{points:g}积分'
 
 @contextmanager
 def accounts_connection():
@@ -102,8 +111,9 @@ def accounts_connection():
     finally:
         connection.close()
 
-def charge_usage(cost=0.10):
-    cost = round(float(cost), 2)
+def charge_usage(cost_points=1):
+    cost_points = round(float(cost_points), 1)
+    cost_usdt = round(cost_points / POINTS_PER_USDT, 2)
     user_id = session.get('user_id')
     if not user_id:
         return None, (jsonify({'error': 'Sign in to use this tool.'}), 401)
@@ -112,8 +122,8 @@ def charge_usage(cost=0.10):
         with accounts_connection() as connection:
             charge = connection.execute(
                 'UPDATE users SET balance_usdt = ROUND(balance_usdt - ?, 2) '
-                'WHERE id = ? AND ROUND(balance_usdt, 2) >= ?',
-                (cost, user_id, cost)
+                'WHERE id = ? AND ROUND(balance_usdt * ?, 1) >= ?',
+                (cost_usdt, user_id, POINTS_PER_USDT, cost_points)
             )
             if charge.rowcount != 1:
                 user = connection.execute(
@@ -122,16 +132,16 @@ def charge_usage(cost=0.10):
                 if not user:
                     session.clear()
                     return None, (jsonify({'error': 'Your account could not be found. Sign in again.'}), 401)
-                balance = float(user[0] or 0)
+                balance = usdt_to_points(user[0] or 0)
                 return None, (jsonify({
-                    'error': f'Insufficient balance. This item costs {cost:.2f} USDT.',
-                    'balance': f'{balance:.2f} USDT'
+                    'error': f'Insufficient points. This item costs {format_points(cost_points)}. Current balance: {format_points(balance)}.',
+                    'balance': format_points(balance)
                 }), 402)
 
             balance = connection.execute(
                 'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
             ).fetchone()[0]
-            return float(balance), None
+            return usdt_to_points(balance), None
     except Exception:
         app.logger.exception('Usage charge failed')
         return None, (jsonify({'error': 'Could not check or update your balance. Please try again.'}), 503)
@@ -430,7 +440,7 @@ def user_page():
         'user.html',
         username=user[0],
         created_at=f'{user[1]} UTC',
-        balance=f'{float(user[2] or 0):.2f} USDT'
+        balance=format_points(usdt_to_points(user[2] or 0))
     )
 
 @app.route('/login')
@@ -447,7 +457,7 @@ def dashboard():
     if not session.get('user_id'):
         return redirect(url_for('index'))
     telegram_bot_username = os.environ.get('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
-    telegram_free_points = 20.0
+    telegram_free_points = usdt_to_points(TELEGRAM_REWARD_USDT)
     return render_template('dashboard.html', telegram_bot_username=telegram_bot_username, telegram_free_points=telegram_free_points)
 
 def register_telegram_webhook():
@@ -519,7 +529,7 @@ def telegram_link_status():
             account = connection.execute('SELECT TelegramUserID FROM telegram_accounts WHERE UserID = ?', (user_id,)).fetchone()
             if account:
                 balance = connection.execute('SELECT balance_usdt FROM users WHERE id = ?', (user_id,)).fetchone()[0]
-                return jsonify({'connected': True, 'balance': f'{float(balance):.2f} USDT'})
+                return jsonify({'connected': True, 'balance': format_points(usdt_to_points(balance))})
             pending = connection.execute('SELECT Code, ExpiresAt, TelegramUserID FROM telegram_link_codes WHERE UserID = ? ORDER BY rowid DESC LIMIT 1', (user_id,)).fetchone()
     except Exception:
         app.logger.exception('Telegram status lookup failed')
@@ -549,7 +559,7 @@ def telegram_webhook():
     if chat_id and telegram_user_id and parts and parts[0].split('@')[0] == '/start' and len(parts) > 1:
         code = parts[1]
         try:
-            reward = 20.0
+            reward = TELEGRAM_REWARD_USDT
             with accounts_connection() as connection:
                 link = connection.execute('SELECT UserID, ExpiresAt, TelegramUserID FROM telegram_link_codes WHERE Code = ?', (code,)).fetchone()
                 if link and datetime.fromisoformat(link[1]) > datetime.now(timezone.utc):
@@ -577,7 +587,7 @@ def telegram_webhook():
                             )
                             if inserted.rowcount == 1:
                                 connection.execute('UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?', (reward, link[0]))
-                                reply = f'Telegram connected! {reward:g} free points have been added to your website balance.'
+                                reply = f'Telegram connected! {format_points(usdt_to_points(reward))} have been added to your website balance.'
                             else:
                                 reply = 'User is registered.'
                 elif link:
@@ -686,8 +696,8 @@ def redeem_key():
         return jsonify({'error': '充值Key暂时不可用. 检查Turso配置.'}), 503
 
     return jsonify({
-        'message': f'{amount:g} USDT 已添加到余额.',
-        'balance': f'{float(new_balance):.2f} USDT'
+        'message': f'{format_points(usdt_to_points(amount))} 已添加到余额.',
+        'balance': format_points(usdt_to_points(new_balance))
     })
 
 @app.route('/api/login', methods=['POST'])
@@ -755,7 +765,7 @@ def generate():
         return charge_error
     
     card = generate_card(bin_prefix, month, year, cvv)
-    return jsonify({'card': card, 'balance': f'{balance:.2f} USDT'})
+    return jsonify({'card': card, 'balance': format_points(balance)})
 
 @app.route('/generate_bin', methods=['POST'])
 def generate_bin_route():
@@ -790,10 +800,10 @@ def check_bin_route():
     
     if result:
         result['total_database'] = total_bins
-        result['balance'] = f'{balance:.2f} USDT'
+        result['balance'] = format_points(balance)
         return jsonify(result)
     else:
-        return jsonify({'error': 'BIN not found', 'total_database': total_bins, 'balance': f'{balance:.2f} USDT'}), 404
+        return jsonify({'error': 'BIN not found', 'total_database': total_bins, 'balance': format_points(balance)}), 404
 
 @app.route('/check', methods=['POST'])
 def check_card():
@@ -807,7 +817,7 @@ def check_card():
     if not card:
         return jsonify({'status': 'error', 'message': 'Invalid card format', 'card': card_data})
 
-    balance, charge_error = charge_usage(0.08 if mode == 'bare' else 0.10)
+    balance, charge_error = charge_usage(0.8 if mode == 'bare' else 1)
     if charge_error:
         return charge_error
     
@@ -816,7 +826,7 @@ def check_card():
     result = loop.run_until_complete(process_card({}, card))
     loop.close()
     
-    result['balance'] = f'{balance:.2f} USDT'
+    result['balance'] = format_points(balance)
     return jsonify(result)
 
 if __name__ == '__main__':
