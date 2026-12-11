@@ -115,7 +115,7 @@ def accounts_connection():
     finally:
         connection.close()
 
-def charge_usage(cost_points=10):
+def charge_usage(cost_points=1):
     cost_points = round(float(cost_points), 1)
     user_id = session.get('user_id')
     if not user_id:
