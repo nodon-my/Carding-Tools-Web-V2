@@ -1097,7 +1097,7 @@
                     <label for="cardsInputFull">请输入要检查的卡片信息,多条请用换行分割</label>
                     <textarea id="cardsInputFull" placeholder="4242424242424242|03|2029|123|John Doe|123 Main St, Anytown, USA|90101|+1234567890|johndoe@example.com&#10;5555555555554444|12|2028|456|Jane Smith|456 Oak Ave, Othertown, USA|90202|+1234567890|janesmith@example.com" required></textarea>
                 </div>
-                <p class="usage-cost">每张全资卡片检查费用 10 积分.</p>
+                <p class="usage-cost">每张全资卡片检查费用 1 积分.</p>
                 <button id="checkFullBtn" type="submit">测活卡片</button>
             </form>
             <form class="stripe-submit-form" id="stripeBareForm" onsubmit="checkCards(event, 'bare')" hidden>
@@ -1105,7 +1105,7 @@
                     <label for="cardsInputBare">请输入要检查的卡片信息,多条请用换行分割</label>
                     <textarea id="cardsInputBare" placeholder="4242424242424242|03|2029|123&#10;5555555555554444|12|2028|456" required></textarea>
                 </div>
-                <p class="usage-cost">每张裸资卡片检查费用 8 积分.</p>
+                <p class="usage-cost">每张裸资卡片检查费用 0.8 积分.</p>
                 <button id="checkBareBtn" type="submit">测活卡片</button>
             </form>
 

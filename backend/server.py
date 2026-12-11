@@ -59,12 +59,16 @@ def accounts_connection():
             username_normalized TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            balance_usdt REAL NOT NULL DEFAULT 0
+            balance_usdt REAL NOT NULL DEFAULT 0,
+            balance_points REAL NOT NULL DEFAULT 0
         )
         ''')
         user_columns = {row[1] for row in connection.execute('PRAGMA table_info(users)').fetchall()}
         if 'balance_usdt' not in user_columns:
             connection.execute('ALTER TABLE users ADD COLUMN balance_usdt REAL NOT NULL DEFAULT 0')
+        if 'balance_points' not in user_columns:
+            connection.execute('ALTER TABLE users ADD COLUMN balance_points REAL NOT NULL DEFAULT 0')
+            connection.execute('UPDATE users SET balance_points = ROUND(balance_usdt * ?, 1)', (POINTS_PER_USDT,))
         connection.execute('''
         CREATE TABLE IF NOT EXISTS recharge_keys (
             KeyID TEXT PRIMARY KEY,
@@ -113,7 +117,6 @@ def accounts_connection():
 
 def charge_usage(cost_points=10):
     cost_points = round(float(cost_points), 1)
-    cost_usdt = round(cost_points / POINTS_PER_USDT, 2)
     user_id = session.get('user_id')
     if not user_id:
         return None, (jsonify({'error': 'Sign in to use this tool.'}), 401)
@@ -121,27 +124,27 @@ def charge_usage(cost_points=10):
     try:
         with accounts_connection() as connection:
             charge = connection.execute(
-                'UPDATE users SET balance_usdt = ROUND(balance_usdt - ?, 2) '
-                'WHERE id = ? AND ROUND(balance_usdt * ?, 1) >= ?',
-                (cost_usdt, user_id, POINTS_PER_USDT, cost_points)
+                'UPDATE users SET balance_points = ROUND(balance_points - ?, 1) '
+                'WHERE id = ? AND ROUND(balance_points, 1) >= ?',
+                (cost_points, user_id, cost_points)
             )
             if charge.rowcount != 1:
                 user = connection.execute(
-                    'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
+                    'SELECT balance_points FROM users WHERE id = ?', (user_id,)
                 ).fetchone()
                 if not user:
                     session.clear()
                     return None, (jsonify({'error': 'Your account could not be found. Sign in again.'}), 401)
-                balance = usdt_to_points(user[0] or 0)
+                balance = round(float(user[0] or 0), 1)
                 return None, (jsonify({
                     'error': f'Insufficient points. This item costs {format_points(cost_points)}. Current balance: {format_points(balance)}.',
                     'balance': format_points(balance)
                 }), 402)
 
             balance = connection.execute(
-                'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
+                'SELECT balance_points FROM users WHERE id = ?', (user_id,)
             ).fetchone()[0]
-            return usdt_to_points(balance), None
+            return round(float(balance), 1), None
     except Exception:
         app.logger.exception('Usage charge failed')
         return None, (jsonify({'error': 'Could not check or update your balance. Please try again.'}), 503)
@@ -425,7 +428,7 @@ def user_page():
     try:
         with accounts_connection() as connection:
             user = connection.execute(
-                'SELECT username, created_at, balance_usdt FROM users WHERE id = ?',
+                'SELECT username, created_at, balance_points FROM users WHERE id = ?',
                 (user_id,)
             ).fetchone()
     except Exception:
@@ -440,7 +443,7 @@ def user_page():
         'user.html',
         username=user[0],
         created_at=f'{user[1]} UTC',
-        balance=format_points(usdt_to_points(user[2] or 0))
+        balance=format_points(user[2] or 0)
     )
 
 @app.route('/login')
@@ -528,8 +531,8 @@ def telegram_link_status():
         with accounts_connection() as connection:
             account = connection.execute('SELECT TelegramUserID FROM telegram_accounts WHERE UserID = ?', (user_id,)).fetchone()
             if account:
-                balance = connection.execute('SELECT balance_usdt FROM users WHERE id = ?', (user_id,)).fetchone()[0]
-                return jsonify({'connected': True, 'balance': format_points(usdt_to_points(balance))})
+                balance = connection.execute('SELECT balance_points FROM users WHERE id = ?', (user_id,)).fetchone()[0]
+                return jsonify({'connected': True, 'balance': format_points(balance)})
             pending = connection.execute('SELECT Code, ExpiresAt, TelegramUserID FROM telegram_link_codes WHERE UserID = ? ORDER BY rowid DESC LIMIT 1', (user_id,)).fetchone()
     except Exception:
         app.logger.exception('Telegram status lookup failed')
@@ -586,7 +589,7 @@ def telegram_webhook():
                                 (str(telegram_user_id), telegram_username, website_user[0], link[0])
                             )
                             if inserted.rowcount == 1:
-                                connection.execute('UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?', (reward, link[0]))
+                                connection.execute('UPDATE users SET balance_points = balance_points + ? WHERE id = ?', (usdt_to_points(reward), link[0]))
                                 reply = f'Telegram connected! {format_points(usdt_to_points(reward))} have been added to your website balance.'
                             else:
                                 reply = 'User is registered.'
@@ -682,14 +685,14 @@ def redeem_key():
                     return jsonify({'error': 'Key已使用.'}), 409
 
             updated_user = connection.execute(
-                'UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?',
-                (amount, user_id)
+                'UPDATE users SET balance_points = balance_points + ? WHERE id = ?',
+                (usdt_to_points(amount), user_id)
             )
             if updated_user.rowcount != 1:
                 raise RuntimeError('无法更新账号余额')
 
             new_balance = connection.execute(
-                'SELECT balance_usdt FROM users WHERE id = ?', (user_id,)
+                'SELECT balance_points FROM users WHERE id = ?', (user_id,)
             ).fetchone()[0]
     except Exception:
         app.logger.exception('充值Key失败')
@@ -697,7 +700,7 @@ def redeem_key():
 
     return jsonify({
         'message': f'{format_points(usdt_to_points(amount))} 已添加到余额.',
-        'balance': format_points(usdt_to_points(new_balance))
+        'balance': format_points(new_balance)
     })
 
 @app.route('/api/login', methods=['POST'])
@@ -817,7 +820,7 @@ def check_card():
     if not card:
         return jsonify({'status': 'error', 'message': 'Invalid card format', 'card': card_data})
 
-    balance, charge_error = charge_usage(8 if mode == 'bare' else 10)
+    balance, charge_error = charge_usage(0.8 if mode == 'bare' else 1)
     if charge_error:
         return charge_error
     
