@@ -363,6 +363,8 @@ def parse_card_input(card_input):
         return None
 
 async def process_card(data, card):
+    """
+    chkr api
     async with aiohttp.ClientSession() as session:
         async with session.post(
             "https://console.chkr.cc/card",
@@ -374,7 +376,7 @@ async def process_card(data, card):
         ) as response:
             print(await response.json())
             return await response.json()
-
+    """
 @app.route('/')
 def index():
     return render_template('login.html')
@@ -419,7 +421,8 @@ def logout():
 def dashboard():
     if not session.get('user_id'):
         return redirect(url_for('index'))
-    return render_template('dashboard.html')
+    telegram_bot_username = os.environ.get('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
+    return render_template('dashboard.html', telegram_bot_username=telegram_bot_username)
 
 @app.route('/api/signup', methods=['POST'])
 def signup():

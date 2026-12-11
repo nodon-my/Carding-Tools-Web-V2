@@ -741,6 +741,23 @@
             margin-bottom: 16px;
         }
 
+        .telegram-start-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0 18px;
+            border-radius: 10px;
+            background: #229ed9;
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .telegram-start-button:hover {
+            background: #168ac2;
+        }
+
         .recharge-options {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1035,6 +1052,15 @@
             </div>
             <div class="recharge-section recharge-panel" id="rechargeKeyPanel" role="tabpanel" aria-labelledby="rechargeKeyTab" hidden>
                     <h2 id="rechargeKeyHeading">使用充值 Key</h2>
+                    <div class="form-group">
+                        <p style="margin: 0 0 12px; color: var(--text-secondary);">Connect to our Telegram bot and tap Start to redeem your free points.</p>
+                        {% if telegram_bot_username %}
+                        <a class="telegram-start-button" href="https://t.me/{{ telegram_bot_username|urlencode }}?start=free_points" target="_blank" rel="noopener noreferrer">Open Telegram and tap Start</a>
+                        {% else %}
+                        <p role="status" style="margin: 0; color: var(--text-secondary);">Telegram redemption is not configured yet.</p>
+                        {% endif %}
+                    </div>
+                    <h2>Or use a recharge Key</h2>
                     <div class="form-group">
                         <input type="text" id="rechargeKey" placeholder="输入你的充值 Key" autocomplete="off">
                     </div>
