@@ -1052,7 +1052,7 @@
         <div id="recharge" class="tab-content">
             <div class="recharge-section telegram-connect-card">
                 <h2>Connect Telegram and claim free points</h2>
-                <p>Connect your Telegram account, tap Start in the bot, and your one-time {{ telegram_free_points:g }} USDT in free points will be added to your balance.</p>
+                <p>Connect your Telegram account, tap Start in the bot, and your one-time {{ '%.2f'|format(telegram_free_points) }} USDT in free points will be added to your balance.</p>
                 <button id="telegramConnectBtn" class="telegram-start-button" type="button">Connect Telegram</button>
                 <p id="telegramConnectStatus" role="status" aria-live="polite"></p>
             </div>
