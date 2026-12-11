@@ -559,7 +559,17 @@ def telegram_webhook():
             return jsonify({'error': 'Verification failed'}), 503
     if bot_token and chat_id:
         try:
-            payload = json.dumps({'chat_id': chat_id, 'text': reply}).encode('utf-8')
+            website_base_url = os.environ.get('TELEGRAM_WEBHOOK_BASE_URL', '').strip().rstrip('/') or request.url_root.rstrip('/')
+            payload = json.dumps({
+                'chat_id': chat_id,
+                'text': reply,
+                'reply_markup': {
+                    'inline_keyboard': [[{
+                        'text': 'Return to website',
+                        'url': f'{website_base_url}/dashboard?telegram=connected'
+                    }]]
+                }
+            }).encode('utf-8')
             req = urllib.request.Request(f'https://api.telegram.org/bot{bot_token}/sendMessage', data=payload, headers={'Content-Type': 'application/json'})
             urllib.request.urlopen(req, timeout=5).read()
         except Exception:
