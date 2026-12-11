@@ -1655,7 +1655,9 @@
                 const result = await response.json();
                 if (!response.ok) return;
                 if (result.connected) {
-                    telegramConnectStatus.textContent = `✈️ 飞机已连接. 余额: ${result.balance}. 免费点数只能领取一次。`;
+                    document.querySelectorAll('.telegram-connect-card h2, .telegram-connect-card p').forEach(element => {
+                        element.hidden = true;
+                    });
                     telegramConnectButton.textContent = '✈️ 飞机已连接';
                     telegramConnectButton.disabled = true;
                     clearInterval(telegramStatusTimer);
