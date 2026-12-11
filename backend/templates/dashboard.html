@@ -758,6 +758,10 @@
             background: #168ac2;
         }
 
+        .telegram-connect-card { margin-bottom: 18px; }
+        .telegram-connect-card p { color: var(--text-secondary); margin: 0 0 12px; }
+        .telegram-connect-card #telegramConnectStatus { margin: 12px 0 0; }
+
         .recharge-options {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1046,20 +1050,18 @@
         </div>
 
         <div id="recharge" class="tab-content">
+            <div class="recharge-section telegram-connect-card">
+                <h2>Connect Telegram and claim free points</h2>
+                <p>Connect your Telegram account, tap Start in the bot, and your one-time {{ telegram_free_points:g }} USDT in free points will be added to your balance.</p>
+                <button id="telegramConnectBtn" class="telegram-start-button" type="button">Connect Telegram</button>
+                <p id="telegramConnectStatus" role="status" aria-live="polite"></p>
+            </div>
             <div class="recharge-toggle" role="tablist" aria-label="充值方式">
                 <button id="rechargeAmountTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="rechargeAmountPanel" onclick="showRechargePanel('amount')">选择金额</button>
                 <button id="rechargeKeyTab" type="button" role="tab" aria-selected="false" aria-controls="rechargeKeyPanel" onclick="showRechargePanel('key')">使用 Key</button>
             </div>
             <div class="recharge-section recharge-panel" id="rechargeKeyPanel" role="tabpanel" aria-labelledby="rechargeKeyTab" hidden>
                     <h2 id="rechargeKeyHeading">使用充值 Key</h2>
-                    <div class="form-group">
-                        <p style="margin: 0 0 12px; color: var(--text-secondary);">Connect to our Telegram bot and tap Start to redeem your free points.</p>
-                        {% if telegram_bot_username %}
-                        <a class="telegram-start-button" href="https://t.me/{{ telegram_bot_username|urlencode }}?start=free_points" target="_blank" rel="noopener noreferrer">Open Telegram and tap Start</a>
-                        {% else %}
-                        <p role="status" style="margin: 0; color: var(--text-secondary);">Telegram redemption is not configured yet.</p>
-                        {% endif %}
-                    </div>
                     <h2>Or use a recharge Key</h2>
                     <div class="form-group">
                         <input type="text" id="rechargeKey" placeholder="输入你的充值 Key" autocomplete="off">
@@ -1643,6 +1645,50 @@
                 document.getElementById('customRechargeAmount').value = '';
             });
         });
+
+        const telegramConnectButton = document.getElementById('telegramConnectBtn');
+        const telegramConnectStatus = document.getElementById('telegramConnectStatus');
+        let telegramStatusTimer;
+        async function refreshTelegramStatus() {
+            try {
+                const response = await fetch('/api/telegram/status');
+                const result = await response.json();
+                if (!response.ok) return;
+                if (result.connected) {
+                    telegramConnectStatus.textContent = `Telegram connected. Balance: ${result.balance}. Free points can only be claimed once.`;
+                    telegramConnectButton.textContent = 'Telegram connected';
+                    telegramConnectButton.disabled = true;
+                    clearInterval(telegramStatusTimer);
+                } else if (result.pending) {
+                    telegramConnectStatus.textContent = 'Waiting for you to tap Start in Telegram…';
+                }
+            } catch (error) {
+                // Try again on the next poll.
+            }
+        }
+        telegramConnectButton.addEventListener('click', async () => {
+            telegramConnectButton.disabled = true;
+            telegramConnectStatus.textContent = 'Creating your secure Telegram link…';
+            try {
+                const response = await fetch('/api/telegram/link', { method: 'POST' });
+                const result = await response.json();
+                if (!response.ok) {
+                    telegramConnectStatus.textContent = result.error || 'Could not connect Telegram.';
+                    telegramConnectButton.disabled = false;
+                    return;
+                }
+                telegramConnectStatus.textContent = 'Tap Start in Telegram to verify your account and claim your free points.';
+                telegramConnectButton.disabled = false;
+                telegramConnectButton.textContent = 'Open Telegram';
+                clearInterval(telegramStatusTimer);
+                telegramStatusTimer = setInterval(refreshTelegramStatus, 3000);
+                window.location.assign(result.url);
+            } catch (error) {
+                telegramConnectStatus.textContent = 'Could not connect to the server. Please try again.';
+                telegramConnectButton.disabled = false;
+            }
+        });
+        refreshTelegramStatus();
 
         document.getElementById('rechargeKeyBtn').addEventListener('click', async () => {
             const keyInput = document.getElementById('rechargeKey');

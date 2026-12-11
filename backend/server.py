@@ -6,7 +6,10 @@ import re
 import csv
 import base64
 import os
-from datetime import datetime
+import secrets
+import json
+import urllib.request
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from contextlib import contextmanager
 from dotenv import load_dotenv
@@ -62,6 +65,25 @@ def accounts_connection():
             CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         ''')
+        connection.execute('''
+        CREATE TABLE IF NOT EXISTS telegram_link_codes (
+            Code TEXT PRIMARY KEY,
+            UserID INTEGER NOT NULL,
+            ExpiresAt TEXT NOT NULL,
+            TelegramUserID TEXT
+        )
+        ''')
+        connection.execute('''
+        CREATE TABLE IF NOT EXISTS telegram_accounts (
+            TelegramUserID TEXT PRIMARY KEY,
+            TelegramUsername TEXT,
+            UserID INTEGER NOT NULL UNIQUE,
+            RedeemedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        ''')
+        telegram_columns = {row[1] for row in connection.execute('PRAGMA table_info(telegram_accounts)').fetchall()}
+        if 'TelegramUsername' not in telegram_columns:
+            connection.execute('ALTER TABLE telegram_accounts ADD COLUMN TelegramUsername TEXT')
         universal_key = os.environ.get('UNIVERSAL_RECHARGE_KEY', '').strip()
         if universal_key:
             connection.execute(
@@ -422,7 +444,99 @@ def dashboard():
     if not session.get('user_id'):
         return redirect(url_for('index'))
     telegram_bot_username = os.environ.get('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
-    return render_template('dashboard.html', telegram_bot_username=telegram_bot_username)
+    telegram_free_points = max(0, float(os.environ.get('TELEGRAM_FREE_POINTS_USDT', '1')))
+    return render_template('dashboard.html', telegram_bot_username=telegram_bot_username, telegram_free_points=telegram_free_points)
+
+@app.route('/api/telegram/link', methods=['POST'])
+def create_telegram_link():
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Sign in before connecting Telegram.'}), 401
+    username = os.environ.get('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
+    if not username:
+        return jsonify({'error': 'Telegram bot is not configured yet.'}), 503
+    code = secrets.token_urlsafe(18)
+    expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+    try:
+        with accounts_connection() as connection:
+            connection.execute('DELETE FROM telegram_link_codes WHERE UserID = ? AND TelegramUserID IS NULL', (user_id,))
+            connection.execute('INSERT INTO telegram_link_codes (Code, UserID, ExpiresAt) VALUES (?, ?, ?)', (code, user_id, expires_at))
+    except Exception:
+        app.logger.exception('Telegram link creation failed')
+        return jsonify({'error': 'Could not start Telegram linking. Please try again.'}), 503
+    return jsonify({'url': f'https://t.me/{username}?start={code}', 'expires_in': 600})
+
+@app.route('/api/telegram/status', methods=['GET'])
+def telegram_link_status():
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Sign in before connecting Telegram.'}), 401
+    try:
+        with accounts_connection() as connection:
+            account = connection.execute('SELECT TelegramUserID FROM telegram_accounts WHERE UserID = ?', (user_id,)).fetchone()
+            if account:
+                balance = connection.execute('SELECT balance_usdt FROM users WHERE id = ?', (user_id,)).fetchone()[0]
+                return jsonify({'connected': True, 'balance': f'{float(balance):.2f} USDT'})
+            pending = connection.execute('SELECT Code, ExpiresAt, TelegramUserID FROM telegram_link_codes WHERE UserID = ? ORDER BY rowid DESC LIMIT 1', (user_id,)).fetchone()
+    except Exception:
+        app.logger.exception('Telegram status lookup failed')
+        return jsonify({'error': 'Could not check Telegram connection.'}), 503
+    if not pending:
+        return jsonify({'connected': False, 'pending': False})
+    expired = datetime.fromisoformat(pending[1]) <= datetime.now(timezone.utc)
+    return jsonify({'connected': False, 'pending': not expired, 'verified': bool(pending[2])})
+
+@app.route('/api/telegram/webhook', methods=['POST'])
+def telegram_webhook():
+    expected_secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '')
+    provided_secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
+    if not expected_secret or not secrets.compare_digest(expected_secret, provided_secret):
+        return jsonify({'error': 'Unauthorized'}), 401
+    bot_token = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+    update = request.get_json(silent=True) or {}
+    message = update.get('message') or update.get('edited_message') or {}
+    chat = message.get('chat') or {}
+    sender = message.get('from') or {}
+    text = message.get('text', '')
+    chat_id = chat.get('id')
+    telegram_user_id = sender.get('id')
+    telegram_username = sender.get('username')
+    parts = text.split()
+    reply = 'Tap Connect Telegram on the website first, then use that link to start the bot.'
+    if chat_id and telegram_user_id and parts and parts[0].split('@')[0] == '/start' and len(parts) > 1:
+        code = parts[1]
+        try:
+            reward = max(0, float(os.environ.get('TELEGRAM_FREE_POINTS_USDT', '1')))
+            with accounts_connection() as connection:
+                link = connection.execute('SELECT UserID, ExpiresAt, TelegramUserID FROM telegram_link_codes WHERE Code = ?', (code,)).fetchone()
+                if link and datetime.fromisoformat(link[1]) > datetime.now(timezone.utc):
+                    existing_tg = connection.execute('SELECT UserID FROM telegram_accounts WHERE TelegramUserID = ?', (str(telegram_user_id),)).fetchone()
+                    existing_user = connection.execute('SELECT TelegramUserID FROM telegram_accounts WHERE UserID = ?', (link[0],)).fetchone()
+                    if existing_tg and existing_tg[0] != link[0]:
+                        reply = 'This Telegram account is already connected to another website account.'
+                    elif existing_user and existing_user[0] != str(telegram_user_id):
+                        reply = 'Your website account is already connected to another Telegram account.'
+                    else:
+                        connection.execute('UPDATE telegram_link_codes SET TelegramUserID = ? WHERE Code = ?', (str(telegram_user_id), code))
+                        inserted = connection.execute('INSERT OR IGNORE INTO telegram_accounts (TelegramUserID, TelegramUsername, UserID) VALUES (?, ?, ?)', (str(telegram_user_id), telegram_username, link[0]))
+                        if inserted.rowcount == 1:
+                            connection.execute('UPDATE users SET balance_usdt = balance_usdt + ? WHERE id = ?', (reward, link[0]))
+                            reply = f'Telegram connected! {reward:g} free points have been added to your website balance.'
+                        else:
+                            reply = 'Telegram connected. Your free points have already been redeemed.'
+                elif link:
+                    reply = 'This connect link has expired. Create a new one on the website.'
+        except Exception:
+            app.logger.exception('Telegram verification failed')
+            return jsonify({'error': 'Verification failed'}), 503
+    if bot_token and chat_id:
+        try:
+            payload = json.dumps({'chat_id': chat_id, 'text': reply}).encode('utf-8')
+            req = urllib.request.Request(f'https://api.telegram.org/bot{bot_token}/sendMessage', data=payload, headers={'Content-Type': 'application/json'})
+            urllib.request.urlopen(req, timeout=5).read()
+        except Exception:
+            app.logger.exception('Telegram reply failed')
+    return jsonify({'ok': True})
 
 @app.route('/api/signup', methods=['POST'])
 def signup():
