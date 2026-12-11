@@ -11,6 +11,7 @@ load_dotenv(os.path.join(PROJECT_ROOT, '.env'))
 token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
 secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '').strip()
 base_url = os.environ.get('TELEGRAM_WEBHOOK_BASE_URL', '').strip().rstrip('/')
+
 if not token or not secret or not base_url:
     raise SystemExit('Set TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, and TELEGRAM_WEBHOOK_BASE_URL first.')
 
