@@ -587,7 +587,7 @@ async def process_card(data, card):
         'Content': content,
         'ContentType': 'application/x-www-form-urlencoded',
         'UrlEncodeContent': False,
-        'Url': 'https://www.charitywater.org/donate/stripe',
+        'Url': 'https://www.charitywater.org/donate/',
         'Method': 'POST',
         'AutoRedirect': True,
         'MaxNumberOfRedirects': 8,
