@@ -363,17 +363,16 @@ def parse_card_input(card_input):
         return None
 
 async def process_card(data, card):
-    response = requests.request(
-        "POST",
-        "https://console.chkr.cc/card",
-        headers={
-            "X-API-Key": "ak_be165bea6e8a5e6ea18125b8b59fb4b95ead0daaee2502d4c4486270737e248b",
-            "Content-Type": "application/json"
-        },
-        data="{\n  \"data\": \"4242424242424242|12|2025|123\"\n}"
-    )
-    print(response.status_code)
-    print(response.text)
+    async with aiohttp.ClientSession() as session:
+        async with session.post(
+            "https://console.chkr.cc/card",
+            headers={
+                "X-API-Key": "ak_be165bea6e8a5e6ea18125b8b59fb4b95ead0daaee2502d4c4486270737e248b",
+                "Content-Type": "application/json"
+            },
+            json={"data": "4242424242424242|12|2025|123"}
+        ) as response:
+            return await response.json()
 
 @app.route('/')
 def index():
