@@ -373,7 +373,9 @@ async def process_card(data, card):
             json={"data": "4242424242424242|12|2025|123"}
         ) as response:
             return await response.json()
-
+    print(response.json())
+    return response.json()
+    
 @app.route('/')
 def index():
     return render_template('login.html')
