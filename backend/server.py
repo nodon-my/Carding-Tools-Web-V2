@@ -453,8 +453,20 @@ def create_telegram_link():
     if not user_id:
         return jsonify({'error': 'Sign in before connecting Telegram.'}), 401
     username = os.environ.get('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
+    bot_token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
     if not username:
-        return jsonify({'error': 'Telegram bot is not configured yet.'}), 503
+        if not bot_token:
+            return jsonify({'error': 'Telegram bot setup is incomplete. Set TELEGRAM_BOT_USERNAME or configure TELEGRAM_BOT_TOKEN.'}), 503
+        try:
+            req = urllib.request.Request(f'https://api.telegram.org/bot{bot_token}/getMe')
+            with urllib.request.urlopen(req, timeout=5) as response:
+                bot_info = json.loads(response.read().decode('utf-8'))
+            username = (bot_info.get('result') or {}).get('username', '') if bot_info.get('ok') else ''
+        except Exception:
+            app.logger.exception('Could not look up Telegram bot username')
+            return jsonify({'error': 'Could not look up the bot username. Check that TELEGRAM_BOT_TOKEN is correct, or set TELEGRAM_BOT_USERNAME.'}), 503
+        if not username:
+            return jsonify({'error': 'Telegram did not return a bot username. Set TELEGRAM_BOT_USERNAME in the server environment.'}), 503
     code = secrets.token_urlsafe(18)
     expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
     try:
@@ -463,7 +475,7 @@ def create_telegram_link():
             connection.execute('INSERT INTO telegram_link_codes (Code, UserID, ExpiresAt) VALUES (?, ?, ?)', (code, user_id, expires_at))
     except Exception:
         app.logger.exception('Telegram link creation failed')
-        return jsonify({'error': 'Could not start Telegram linking. Please try again.'}), 503
+        return jsonify({'error': 'Could not save the Telegram link. Check the Turso database configuration and retry.'}), 503
     return jsonify({'url': f'https://t.me/{username}?start={code}', 'expires_in': 600})
 
 @app.route('/api/telegram/status', methods=['GET'])
