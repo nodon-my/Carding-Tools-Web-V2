@@ -407,7 +407,7 @@ async def process_card(data, card):
             headers={
                 "Content-Type": "application/json"
             },
-            data=json.dumps({"cards": card})
+            json={"cards": "4242424242424242|12|2025|123"}
         ) as response:
             return await response.json()
 
