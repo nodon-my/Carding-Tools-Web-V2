@@ -404,45 +404,21 @@ async def process_card(data, card):
     api_key = "gO88U0B2HdaGGAESSwZYpSVDIY2zoFrs"
     url = "https://www.dorkill.com/api/check"
 
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-    }
-
-    payload = {
-        "key": api_key,
-        "card": card
-    }
-
     async with aiohttp.ClientSession() as session:
         async with session.get(
             url,
-            headers=headers,
-            json=payload,
-            timeout=aiohttp.ClientTimeout(total=30)
+            params={
+                "key": api_key,
+                "card": "4008950112606082|04|30|315"
+            },
+            headers={
+                "Accept": "application/json"
+            }
         ) as response:
 
-            response_text = await response.text()
-
-            print("HTTP Status:", response.status)
+            print("Status:", response.status)
             print("Content-Type:", response.headers.get("Content-Type"))
-            print("Response:", response_text[:1000])
-
-            if response.status != 200:
-                return {
-                    "success": False,
-                    "status": response.status,
-                    "error": "API request failed",  
-                    "response": response_text[:1000]
-                }
-
-            try:
-                return await response.json(content_type=None)
-            except ValueError:
-                return {
-                    "success": False,
-                    "error": "API returned invalid JSON"
-                }
+            print("Response:", (await response.text())[:500])
 
 @app.route('/')
 def index():
