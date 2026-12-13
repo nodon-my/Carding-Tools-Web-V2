@@ -415,7 +415,7 @@ async def process_card(data, card):
     }
 
     async with aiohttp.ClientSession() as session:
-        async with session.post(
+        async with session.get(
             url,
             headers=headers,
             json=payload,
@@ -432,7 +432,7 @@ async def process_card(data, card):
                 return {
                     "success": False,
                     "status": response.status,
-                    "error": "API request failed",
+                    "error": "API request failed",  
                     "response": response_text[:1000]
                 }
 
