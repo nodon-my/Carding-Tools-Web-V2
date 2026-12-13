@@ -401,20 +401,16 @@ def parse_card_input(card_input):
         return None
 
 async def process_card(data, card):
-    """
-    chkr api
     async with aiohttp.ClientSession() as session:
         async with session.post(
-            "https://console.chkr.cc/card",
+            "https://cc-checker-api-two.vercel.app/api",
             headers={
-                "X-API-Key": "ak_be165bea6e8a5e6ea18125b8b59fb4b95ead0daaee2502d4c4486270737e248b",
                 "Content-Type": "application/json"
             },
-            json={"data": "4242424242424242|12|2025|123"}
+            json={"cards": "4242424242424242|12|2025|123"}
         ) as response:
-            print(await response.json())
             return await response.json()
-    """
+
 @app.route('/')
 def index():
     return render_template('login.html')
