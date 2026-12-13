@@ -401,13 +401,17 @@ def parse_card_input(card_input):
         return None
 
 async def process_card(data, card):
+    api_key = "gO88U0B2HdaGGAESSwZYpSVDIY2zoFrs"
     async with aiohttp.ClientSession() as session:
         async with session.post(
-            "https://cc-checker-api-two.vercel.app/api",
+            "https://www.dorkill.com/api/check",
             headers={
                 "Content-Type": "application/json"
             },
-            json={"cards": "4242424242424242,12,2025,123"}
+            json={
+                "key": api_key,
+                "cards": card
+            }
         ) as response:
             return await response.json()
 
